@@ -1,0 +1,70 @@
+{
+  "files": {
+    ".gitignore": {
+      "bytes": 45,
+      "sha256": "db1dd620b64a3c7d65347dab13fd1b16882bf5c7bfcdb496451ad09352fc0c66"
+    },
+    "LICENSE": {
+      "bytes": 195,
+      "sha256": "7a8e588d4acbc365ed0eca57413df2c834c8dcf692f3bf2cda78578b429c38a4"
+    },
+    "README.md": {
+      "bytes": 5842,
+      "sha256": "467c7d106ac7e51f8eee83ec622483471767899358fed5edd746b82137a89b8f"
+    },
+    "check_output.txt": {
+      "bytes": 1594,
+      "sha256": "accccb325883e01c50405940c32f8aae475bdec252bdfdbbe701b46dbea44126"
+    },
+    "cpp/higgs_4nu.cpp": {
+      "bytes": 34042,
+      "sha256": "fac0c1c68b6fa7a372606af5c63554f44bd51570733127f68ea365b27c526dee"
+    },
+    "data/certificates.json": {
+      "bytes": 44445,
+      "sha256": "ca4e95d14f602fa58682020d2fbc6490bdb73fd07994acedb79d5cc398d63dd4"
+    },
+    "data/cpp_results.json": {
+      "bytes": 3974,
+      "sha256": "e0c7a314d2a08dab1bf2b6d81b31b8aaf486fa1c704145d3b32e3524d47e419c"
+    },
+    "log.md": {
+      "bytes": 4503,
+      "sha256": "9b59e3dfd9d6590dbdbcb9fadb873c31a817252c90fb9615f317f16e147a8a3a"
+    },
+    "proof.md": {
+      "bytes": 21384,
+      "sha256": "9a1d3a0a7908b67f89f57de2288cc6a1b951a2da0a93b9a6ae9682d899a6e5f5"
+    },
+    "scripts/compute_all.py": {
+      "bytes": 46823,
+      "sha256": "26b1901b079cfe655c8b5736d00e651cf5d59a0c46e8221d2fe78495384b9469"
+    },
+    "sources.md": {
+      "bytes": 7501,
+      "sha256": "d921dfa1b5391ec13d5a1798f76c6f9520c0d6984ea34cce1ce6585d5e40bf71"
+    },
+    "summary.json": {
+      "bytes": 841,
+      "sha256": "d971de500caf4c6dc1716bcdd788b8d9234f2f57c3ab836d939a2cced1af9d95"
+    },
+    "tamper_test.py": {
+      "bytes": 5243,
+      "sha256": "4d5cc77e086ed3c52a0af6916d063f96755690c17b77be7b8d6c43de133732fd"
+    },
+    "trace/events.jsonl": {
+      "bytes": 145410,
+      "sha256": "43ccdfc2a08616e6ac815021491ba6046dce548185cdae3b8d3d0c2d72a4cd8e"
+    },
+    "verify.py": {
+      "bytes": 15895,
+      "sha256": "abce93da2e6008e1ecd25550da3ba818a220fe990876df8867c803ff957a6b70"
+    },
+    "verify.sh": {
+      "bytes": 235,
+      "sha256": "41d09ed86d182d890d5d312c84190ef29ff3d60a49c58c8d9dc08754f996f28f"
+    }
+  },
+  "problem": "PC-001496",
+  "schema": "pc-manifest/1"
+}

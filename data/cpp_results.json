@@ -1,0 +1,141 @@
+{
+  "gl_2d_noint": {
+    "br_complex_mass_noint": 0.001037854325,
+    "br_fixed_width_noint": 0.001032971153,
+    "br_running_width_noint": 0.001037854325,
+    "complex_mass_GeV": 4.260599577e-06,
+    "fixed_width_GeV": 4.240553178e-06,
+    "fixed_width_conv_rel": 6.142607289e-07,
+    "fixed_width_lo_GeV": 4.240550573e-06,
+    "running_width_GeV": 4.260599577e-06
+  },
+  "mc_4body": {
+    "complex_mass_xoshiro": {
+      "accepted": 2000000,
+      "br_total": 0.001111355224,
+      "err_int_GeV": 4.518148054e-09,
+      "err_noint_GeV": 5.054190539e-08,
+      "err_total_GeV": 5.253188646e-08,
+      "gamma_int_GeV": 2.826687641e-07,
+      "gamma_noint_GeV": 4.2796667e-06,
+      "gamma_total_GeV": 4.562335464e-06,
+      "int_frac": 0.06604924727
+    },
+    "fixed_width_halton": {
+      "accepted": 2000000,
+      "br_total": 0.001101173294,
+      "err_int_GeV": 4.612994563e-09,
+      "err_noint_GeV": 5.135450307e-08,
+      "err_total_GeV": 5.335997088e-08,
+      "gamma_int_GeV": 2.805697247e-07,
+      "gamma_noint_GeV": 4.23996688e-06,
+      "gamma_total_GeV": 4.520536605e-06,
+      "int_frac": 0.06617262179
+    },
+    "fixed_width_xoshiro": {
+      "accepted": 2000000,
+      "br_total": 0.001109583989,
+      "err_int_GeV": 4.723020876e-09,
+      "err_noint_GeV": 5.178275034e-08,
+      "err_total_GeV": 5.395530172e-08,
+      "gamma_int_GeV": 2.824734224e-07,
+      "gamma_noint_GeV": 4.272590771e-06,
+      "gamma_total_GeV": 4.555064194e-06,
+      "int_frac": 0.0661129131
+    },
+    "running_width_xoshiro": {
+      "accepted": 2000000,
+      "br_total": 0.001086418065,
+      "err_int_GeV": 4.853071759e-09,
+      "err_noint_GeV": 4.810967656e-08,
+      "err_total_GeV": 5.042920625e-08,
+      "gamma_int_GeV": 2.842472091e-07,
+      "gamma_noint_GeV": 4.175716229e-06,
+      "gamma_total_GeV": 4.459963438e-06,
+      "int_frac": 0.06807148606
+    }
+  },
+  "nwa": {
+    "br_keung_marciano": 0.0008513422236,
+    "exact_1d_GeV": 3.491921605e-06,
+    "exact_1d_g0_GeV": 3.494931131e-06,
+    "keung_marciano_GeV": 3.494930096e-06,
+    "offshell_width_rel_shift": -0.0008611117266,
+    "rel_diff": 2.960655692e-07
+  },
+  "params": {
+    "GF": 1.1663788e-05,
+    "GH_sm": 0.0041052,
+    "GZ": 2.4955,
+    "mH": 125.13,
+    "mZ": 91.1879,
+    "n_gl": 96,
+    "n_mc": 2000000
+  },
+  "relic_scalar_portal": {
+    "points": [
+      {
+        "br_inv_relic": 0.9954090937,
+        "lambda_HSS": 0.4325501426,
+        "mS_GeV": 10,
+        "sv_rel_res": 3.65740771e-12
+      },
+      {
+        "br_inv_relic": 0.9937850029,
+        "lambda_HSS": 0.3791442179,
+        "mS_GeV": 20,
+        "sv_rel_res": 3.648858993e-12
+      },
+      {
+        "br_inv_relic": 0.9903513016,
+        "lambda_HSS": 0.3156469817,
+        "mS_GeV": 30,
+        "sv_rel_res": 3.642086632e-12
+      },
+      {
+        "br_inv_relic": 0.9796783878,
+        "lambda_HSS": 0.2310973116,
+        "mS_GeV": 40,
+        "sv_rel_res": 3.639200052e-12
+      },
+      {
+        "br_inv_relic": 0.3168680313,
+        "lambda_HSS": 0.02563812619,
+        "mS_GeV": 50,
+        "sv_rel_res": 6.843858813e-12
+      },
+      {
+        "br_inv_relic": 0.003407024494,
+        "lambda_HSS": 0.002471711692,
+        "mS_GeV": 55,
+        "sv_rel_res": 4.335198867e-12
+      },
+      {
+        "br_inv_relic": 0.0003252531092,
+        "lambda_HSS": 0.0008597193458,
+        "mS_GeV": 58,
+        "sv_rel_res": 7.804201729e-12
+      },
+      {
+        "br_inv_relic": 7.788775382e-05,
+        "lambda_HSS": 0.0004838702085,
+        "mS_GeV": 60,
+        "sv_rel_res": 6.091349647e-12
+      },
+      {
+        "br_inv_relic": 2.843576257e-05,
+        "lambda_HSS": 0.0003631029126,
+        "mS_GeV": 61.5,
+        "sv_rel_res": 2.695621504e-12
+      },
+      {
+        "br_inv_relic": 2.056182495e-05,
+        "lambda_HSS": 0.0003614223569,
+        "mS_GeV": 62,
+        "sv_rel_res": 2.719158232e-12
+      }
+    ],
+    "sigmav_target_GeV2": 1.884642716e-09,
+    "sm_width_check_mH_GeV": 0.003890863753
+  }
+}
