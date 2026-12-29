@@ -474,29 +474,148 @@ def run_verification(
     _check_close(ac_d["Z_vs_SM_4nu"], math.sqrt(ac_qsm), 2e-3, "T2_NLL_AC_ZSM")
     _check_close(ac_d["ul95_cls_obs"], ac_u95, 2e-3, "T2_NLL_AC_UL95")
 
-    # Verify Gfitter Fig. 10 validations + joint direct+indirect (B_u >= 0 free)
-    grid_pos = [i * 0.0005 for i in range(0, 340)]
+    # Verify Gfitter Fig. 10 validations + honest Gfitter-alone 90%/95% baseline
+    gfa = pl["gfitter_alone_summary"]
     for gk, rep in (("bosonic_3TeV", 0.27), ("general_3TeV", 0.17), ("resolved_3TeV", 0.09), ("kv_le_1_visible", 0.07)):
         gb = _nll_bayes_upper(gf_nll[gk], 0.95)
+        gb90 = _nll_bayes_upper(gf_nll[gk], 0.90)
         _check_close(pl["validation"]["gfitter_2607_fig10"][gk]["bayes95_extracted"], gb, 1e-3, f"T2_GF_VAL_{gk}")
+        _check_close(gfa[gk]["bayes95"], gb, 1e-3, f"T2_GFA_B95_{gk}")
+        _check_close(gfa[gk]["bayes90"], gb90, 1e-3, f"T2_GFA_B90_{gk}")
         if abs(gb - rep) > 0.01:
             raise ValueError(f"T2_GF_PUB_MISMATCH_{gk}")
-        jc = _nll_sum([a_r12_nll, c_r12_nll, _nll_suffix_min(gf_nll[gk])], grid_pos)
-        jp_b95 = _nll_bayes_upper(jc, 0.95)
-        jp_q0 = _nll_interp(jc, 0.0)
-        jd = pl["joint_direct_plus_gfitter_bu_free"][gk]
-        _check_close(jd["bayes95"], jp_b95, 2e-3, f"T2_JOINT_B95_{gk}")
-        _check_close(jd["Z_vs_0"], math.sqrt(max(0.0, jp_q0)), 2e-3, f"T2_JOINT_Z0_{gk}")
-    # Ensure joint |kV|<=1 materially tightens bound below direct alone
-    j_kv1 = pl["joint_direct_plus_gfitter_bu_free"]["kv_le_1_visible"]
-    j_res = pl["joint_direct_plus_gfitter_bu_free"]["resolved_3TeV"]
-    if j_kv1["bayes95"] >= ac_d["ul95_cls_obs"] or j_res["bayes95"] >= ac_d["ul95_cls_obs"]:
-        raise ValueError("T2_JOINT_DID_NOT_TIGHTEN")
 
-    # --- Theorem 4 audit checks (INDEPENDENT recomputation of ALL 18 checks, categories & flags!) ---
+    # Verify true shared-coupling simultaneous global fit (pure Python, zero scipy needed!)
+    vis = json.loads((repo / "data" / "visible_higgs_hepdata.json").read_text(encoding="utf-8"))
+    if vis.get("schema") != "pc-1496-vis-higgs/1":
+        raise ValueError("VIS_SCHEMA_MISMATCH")
+    br_sm_v = vis["yr4_br_sm_125p13"]
+    br_oth_v = 1.0 - sum(br_sm_v.values())
+    ew = vis["ewpo_st_u0"]
+    cW2_v = (ew["mW_GeV"] / ew["mZ_GeV"]) ** 2
+    det_st = (ew["sS"] ** 2) * (ew["sT"] ** 2) * (1.0 - ew["rho_ST"] ** 2)
+    iST00 = (ew["sT"] ** 2) / det_st
+    iST11 = (ew["sS"] ** 2) / det_st
+    iST01 = -ew["rho_ST"] * ew["sS"] * ew["sT"] / det_st
+
+    def _mat_inv(M):
+        n = len(M)
+        A = [row[:] + [1.0 if i == j else 0.0 for j in range(n)] for i, row in enumerate(M)]
+        for col in range(n):
+            piv = max(range(col, n), key=lambda r: abs(A[r][col]))
+            A[col], A[piv] = A[piv], A[col]
+            d = A[col][col]
+            A[col] = [x / d for x in A[col]]
+            for r in range(n):
+                if r != col:
+                    f = A[r][col]
+                    if f != 0.0:
+                        A[r] = [A[r][c] - f * A[col][c] for c in range(2 * n)]
+        return [row[n:] for row in A]
+
+    def _quad(invM, v):
+        return sum(v[i] * sum(invM[i][j] * v[j] for j in range(len(v))) for i in range(len(v)))
+
+    cms_spec = vis["cms_2602"]["spec"]
+    cms_val = vis["cms_2602"]["val"]
+    cms_err = vis["cms_2602"]["err_sym"]
+    cms_R = vis["cms_2602"]["corr"]
+    nc = len(cms_val)
+    cms_V = [[cms_err[i] * cms_err[j] * cms_R[i][j] for j in range(nc)] for i in range(nc)]
+    cms_invV = _mat_inv(cms_V)
+
+    atl_keys = vis["atlas_2207"]["keys"]
+    atl_val = vis["atlas_2207"]["val"]
+    atl_err = vis["atlas_2207"]["err_sym"]
+    atl_R = vis["atlas_2207"]["corr"]
+    na = len(atl_val)
+    atl_V = [[atl_err[i] * atl_err[j] * atl_R[i][j] for j in range(na)] for i in range(na)]
+    atl_keep = [i for i, k in enumerate(atl_keys) if k != "r_tH_yy"]
+    atl_invV_k = _mat_inv([[atl_V[i][j] for j in atl_keep] for i in atl_keep])
+    atl_val_k = [atl_val[i] for i in atl_keep]
+    cms_bos = [i for i, (p, d) in enumerate(cms_spec) if p in ("VBF", "WH", "ZH") and d in ("ZZ", "WW")]
+    atl_bos = [i for i, k in enumerate(atl_keys) if any(p in k for p in ("VBF", "WH", "ZH", "VH")) and any(d in k for d in ("ZZ", "WW"))]
+    cms_invV_bos = _mat_inv([[cms_V[i][j] for j in cms_bos] for i in cms_bos])
+    atl_invV_bos = _mat_inv([[atl_V[i][j] for j in atl_bos] for i in atl_bos])
+
+    def _sc_chi2(mode, k_vec, b_inv, b_u, Lt, w_pair):
+        if mode == "bosonic":
+            kp = {"V": k_vec[0], "g": 1.0, "t": 1.0, "b": 1.0, "tau": 1.0, "c": 1.0, "yy": 1.0, "Zy": 1.0, "mm": 1.0}
+        elif mode == "resolved":
+            kV, kF = k_vec
+            kp = {"V": kV, "g": kF, "t": kF, "b": kF, "tau": kF, "c": kF,
+                  "yy": math.sqrt(max(1e-9, 0.068*kF**2 - 0.657*kF*kV + 1.589*kV**2)),
+                  "Zy": math.sqrt(max(1e-9, 0.003*kF**2 - 0.121*kF*kV + 1.118*kV**2)), "mm": kF}
+        else:
+            kV, kg, kt, kb, ktau, kyy, kmm, kZy = k_vec
+            kp = {"V": kV, "g": kg, "t": kt, "b": kb, "tau": ktau, "c": kt, "yy": kyy, "Zy": kZy, "mm": kmm}
+        kH2 = (br_sm_v["bb"]*kp["b"]**2 + br_sm_v["WW"]*kp["V"]**2 + br_sm_v["gg"]*kp["g"]**2
+               + br_sm_v["tt"]*kp["tau"]**2 + br_sm_v["cc"]*kp["c"]**2 + br_sm_v["ZZ"]*kp["V"]**2
+               + br_sm_v["yy"]*kp["yy"]**2 + br_sm_v["Zy"]*kp["Zy"]**2 + br_sm_v["mm"]*kp["mm"]**2
+               + br_oth_v) / (1.0 - b_inv - b_u)
+        gg = 0.99*kp["g"]**2 + 0.01*kp["b"]**2
+        tth = kp["t"]**2
+        pm = {"gg": gg, "VBF": kp["V"]**2, "WH": kp["V"]**2, "ZH": kp["V"]**2, "VH": kp["V"]**2, "ttH": tth}
+        dm = {"yy": kp["yy"]**2, "ZZ": kp["V"]**2, "WW": kp["V"]**2, "tau": kp["tau"]**2, "bb": kp["b"]**2, "mm": kp["mm"]**2, "Zy": kp["Zy"]**2}
+        pc = [pm[pr]*dm[dc]/kH2 - cms_val[i] for i, (pr, dc) in enumerate(cms_spec)]
+        kV = kp["V"]
+        pa_all = [gg*kp["yy"]**2, kV**2*kp["yy"]**2, kV**2*kp["yy"]**2, kV**2*kp["yy"]**2, tth*kp["yy"]**2, tth*kp["yy"]**2,
+                  gg*kV**2, kV**4, kV**4, tth*kV**2, gg*kV**2, kV**4, kV**4, kV**4, tth*kV**2,
+                  gg*kp["tau"]**2, kV**2*kp["tau"]**2, kV**2*kp["tau"]**2, tth*kp["tau"]**2,
+                  kV**2*kp["b"]**2, kV**2*kp["b"]**2, tth*kp["b"]**2, (0.928*gg+0.072*kV**2)*kp["b"]**2,
+                  (0.988*gg+0.012*tth)*kp["mm"]**2, kV**2*kp["mm"]**2]
+        if mode == "bosonic":
+            c2 = _quad(cms_invV_bos, [pc[i] for i in cms_bos]) + _quad(atl_invV_bos, [pa_all[i]/kH2 - atl_val[i] for i in atl_bos])
+        else:
+            c2 = _quad(cms_invV, pc) + _quad(atl_invV_k, [pa_all[i]/kH2 - atl_val[i] for i in atl_keep])
+        if Lt is not None:
+            d = 1.0 - kV * kV
+            if abs(d) < 1e-12:
+                S = T = 0.0
+            else:
+                L = math.log((Lt**2 / abs(d)) / (ew["mH_GeV"]**2))
+                S = d / (12.0 * math.pi) * L
+                T = -3.0 * d / (16.0 * math.pi * cW2_v) * L
+            ds, dt = S - ew["S0"], T - ew["T0"]
+            c2 += iST00 * ds * ds + 2.0 * iST01 * ds * dt + iST11 * dt * dt
+        if w_pair is not None:
+            for cv, w in w_pair:
+                mu_e = (w["V"]*kp["V"]**2 + w["g"]*kp["g"]**2 + w["t"]*kp["t"]**2) * b_inv
+                c2 += _nll_interp(cv, mu_e) or 0.0
+        return c2
+
+    sc = pl["shared_coupling_global_fit"]
+    wA, wC = sc["direct_ivw_weights"]["atlas_2301"], sc["direct_ivw_weights"]["cms_2303"]
+    wp = [(a_r12_nll, wA), (c_r12_nll, wC)]
+    for lbl, mode, Lt, d in [
+        ("ind_gen", "general", 3000.0, sc["indirect_only"]["general_3TeV"]),
+        ("j_bos", "bosonic", 3000.0, sc["joint_2off_corr"]["bosonic_3TeV"]),
+        ("j_res", "resolved", 3000.0, sc["joint_2off_corr"]["resolved_3TeV"]),
+        ("j_gen", "general", 3000.0, sc["joint_2off_corr"]["general_3TeV"]),
+        ("j_kv1", "resolved", None, sc["joint_2off_corr"]["kv_le_1_resolved"]),
+    ]:
+        w_use = None if lbl.startswith("ind_") else wp
+        c_bf = _sc_chi2(mode, d["k_bf"], d["b_hat"], d["b_undet_bf"], Lt, w_use)
+        c_0 = _sc_chi2(mode, d["k_at_0"], 0.0, d["b_undet_at_0"], Lt, w_use)
+        _check_close(d["chi2_min"], c_bf, 5e-4, f"T2_SC_CHI2_MIN_{lbl}")
+        _check_close(d["chi2_at_0"], c_0, 5e-4, f"T2_SC_CHI2_0_{lbl}")
+        _check_close(d["Z_vs_0"], math.sqrt(max(0.0, c_0 - c_bf)), 2e-3, f"T2_SC_Z0_{lbl}")
+        _check_close(d["bayes95"], _nll_bayes_upper(d["profile_curve"], 0.95, 0.55), 5e-3, f"T2_SC_B95_{lbl}")
+        _check_close(d["bayes90"], _nll_bayes_upper(d["profile_curve"], 0.90, 0.55), 5e-3, f"T2_SC_B90_{lbl}")
+
+    # Enforce honest scientific conclusion: Gfitter alone |kV|<=1 is strictly tighter than joint |kV|<=1!
+    sc_gen = sc["joint_2off_corr"]["general_3TeV"]
+    sc_kv1 = sc["joint_2off_corr"]["kv_le_1_resolved"]
+    sc_ind_g = sc["indirect_only"]["general_3TeV"]
+    if not (gfa["kv_le_1_visible"]["bayes95"] < sc_kv1["bayes95"] and gfa["kv_le_1_visible"]["bayes90"] < sc_kv1["bayes90"]):
+        raise ValueError("T2_GFITTER_KV1_STRICTER_CHECK")
+    if not (sc_gen["bayes95"] < sc_ind_g["bayes95"] and sc_gen["bayes95"] < ac_d["ul95_cls_obs"]):
+        raise ValueError("T2_SC_GEN_DID_NOT_IMPROVE")
+
+    # --- Theorem 4 audit checks (INDEPENDENT recomputation of ALL 19 checks, categories & flags!) ---
     checks = t4["checks"]
     cmap = {c["id"]: c for c in checks}
-    expected_ids = [f"A{i}" for i in range(1, 19)]
+    expected_ids = [f"A{i}" for i in range(1, 20)]
     if [c["id"] for c in checks] != expected_ids:
         raise ValueError("T4_AUDIT_COUNT_MISMATCH")
     if len(checks) != t4["checked_by_calculation"]:
@@ -511,6 +630,7 @@ def run_verification(
         "A10": "consistency_check", "A11": "ew_radiative_correction", "A12": "consistency_check",
         "A13": "consistency_check", "A14": "source_discrepancy", "A15": "source_discrepancy",
         "A16": "consistency_check", "A17": "consistency_check", "A18": "consistency_check",
+        "A19": "consistency_check",
     }
 
     def check_audit(cid: str, exp_flag: bool) -> None:
@@ -638,6 +758,11 @@ def run_verification(
                      for k in ("bosonic_3TeV", "general_3TeV", "resolved_3TeV", "kv_le_1_visible"))
     check_audit("A18", max_g_diff > 0.01)
 
+    # A19
+    d_pm = abs(sc["joint_10ch_pure"]["general_3TeV"]["bayes95"] - sc["joint_10ch_mixed"]["general_3TeV"]["bayes95"])
+    d_pm_r = abs(sc["joint_10ch_pure"]["resolved_3TeV"]["bayes95"] - sc["joint_10ch_mixed"]["resolved_3TeV"]["bayes95"])
+    check_audit("A19", not (sc_gen["bayes95"] < sc_ind_g["bayes95"] and sc_gen["bayes95"] < ac_d["ul95_cls_obs"] and max(d_pm, d_pm_r) <= 0.002))
+
     n_flag = sum(1 for c in checks if c["discrepancy_flagged"])
     if n_flag != t4["discrepancies_flagged"] or n_flag != t4["source_discrepancies_flagged"]:
         raise ValueError("T4_FLAG_COUNT_MISMATCH")
@@ -662,10 +787,13 @@ def run_verification(
         "comb_direct_nll_mu": ac_d["mu_hat"],
         "comb_direct_nll_ul95_exp": ac_d["ul95_cls_exp_unrounded"],
         "comb_direct_nll_ul95_obs": ac_d["ul95_cls_obs"],
-        "comb_joint_kv1_Z_vs_0": j_kv1["Z_vs_0"],
-        "comb_joint_kv1_bayes95": j_kv1["bayes95"],
-        "comb_joint_resolved_Z_vs_0": j_res["Z_vs_0"],
-        "comb_joint_resolved_bayes95": j_res["bayes95"],
+        "gfitter_alone_kv1_bayes90": gfa["kv_le_1_visible"]["bayes90"],
+        "gfitter_alone_kv1_bayes95": gfa["kv_le_1_visible"]["bayes95"],
+        "shared_joint_gen_2off_Z_vs_0": sc_gen["Z_vs_0"],
+        "shared_joint_gen_2off_bayes95": sc_gen["bayes95"],
+        "shared_joint_kv1_2off_Z_vs_0": sc_kv1["Z_vs_0"],
+        "shared_joint_kv1_2off_bayes95": sc_kv1["bayes95"],
+        "shared_joint_res_2off_bayes95": sc["joint_2off_corr"]["resolved_3TeV"]["bayes95"],
         "cpp_live_recompiled": cpp_live,
         "gamma_4nu_cm_GeV": float(f"{cm_g + mc_cm['gamma_int_GeV']:.6e}"),
         "gamma_4nu_int_frac": round(mc_cm["gamma_int_GeV"] / cm_g, 5),

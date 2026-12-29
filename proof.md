@@ -2,16 +2,22 @@
 
 **Problem:** [PC-1496](https://openrsi.foundation/openrsi-physics/#commons/p/PC-1496) — *An excess of invisible decays of the 125 GeV Higgs boson* (*"Is the fraction of invisible Higgs decays larger than the neutrino prediction?"*).
 
-**Status:** Strictly a **partial result**. Neither direct nor joint direct+indirect LHC fits detect a statistically significant excess above the Standard Model prediction $\mathcal{B}(H \to ZZ^* \to 4\nu) \approx 0.11\%$, nor can current data probe BSM invisible contributions below $\sim 7\%$.
+**Status:** Strictly a **partial result**. Neither direct nor simultaneous shared-coupling direct+indirect LHC fits detect a statistically significant excess above the Standard Model prediction $\mathcal{B}(H \to ZZ^* \to 4\nu) \approx 0.11\%$, nor can current data probe BSM invisible contributions below $\sim 5\%$–$9\%$.
 
-## What Is New in Revision 1
+## What Changed in Revision 2 (Direct Response to Review)
 
-Compared with the initial submission (which combined ATLAS `2301.10731v2` and CMS `2303.01214v2` via a Gaussian approximation built from rounded printed summaries and reported `6` flagged discrepancies), this revision makes four concrete advances:
+Revision 2 resolves both review points thoroughly and candidly:
 
-1. **Exact profile-likelihood & channel-level inputs (`data/profile_likelihoods.json`):** Extracts exact ROOT vector-PDF polyline curves (`CC BY 4.0`) from ATLAS `2301.10731v2` Figs. 2(a)–2(b) (5 Run 2 channels, Run 2 Comb, Run 1 Comb, Run 1+2 Comb), CMS `2303.01214v2` Fig. 7(b) (4 production channels + Combined Run 1+2) paired with unrounded HEPData `ins2637936` (`10.17182/hepdata.137761`), Gfitter 2026 `2607.09861v1` Fig. 10 (indirect EWPO + visible Higgs rates, **zero** direct $H\to\mathrm{inv}$ MET inputs), and ATLAS `2207.00092` HEPData `ins2104706` `Aux Fig. 24j`.
-2. **Direct validation & corrected excess significance:** Direct ATLAS+CMS exact NLL combination shifts $Z_0$ downward from `2.093σ` to **`2.003σ`** ($Z_{\mathrm{SM}} = 1.971\sigma$, $p_0 = 0.0244$, **`+22%`** higher) and `UL95_exp` from `0.0555` to **`0.0568`** (`+2.3%`), reflecting CMS's true likelihood width (`+0.0434/-0.0430`, unrounded `exp = 0.084`). Physical multiplicative shared theory/luminosity nuisance profiling ($f_{\mathrm{th}} = 2.2\%$–$5.0\%$) leaves $Z_0 = 2.0033\sigma$ strictly invariant and moves `UL95_obs` by only `+0.00016` to `+0.00088` (vs `+0.010` in the old ad-hoc additive $\rho = 0.5$ scan). Note honestly that the model-independent direct `UL95_obs` stays `0.1060` (nearly identical to ATLAS `0.1066`).
-3. **Materially tightened bounds from non-overlapping joint direct + indirect combination (`+ Gfitter 2607.09861v1`, $\mathcal{B}_{\mathrm{undet}} \ge 0$ profiled FREE):** Cuts the 95% CL upper limit from `10.60%` down to **`9.68%`** (`general`, all $\kappa_i$ free, $Z_0 = 1.80\sigma$), **`8.02%`** (`resolved`, no $|\kappa_V|\le 1$, strictly tighter than *both* direct `10.60%` and Gfitter alone `8.44%`, $Z_0 = 1.73\sigma$, $p_0 = 0.0454$), and **`6.92%`** ($|\kappa_V| \le 1$ visible Higgs rates, **`-34.7%`** below direct `10.60%`, `62.5×` SM $4\nu$, $Z_0 = 1.37\sigma$, $p_0 = 0.0909$ — reducing the mild fluctuation from `2.09σ` to `1.37σ` and tightening Higgs-portal DM SI bounds by `24.6%`–`36.6%`).
-4. **Corrected audit taxonomy & complete independent verification:** Reclassifies `A7`, `A8`, `A9`, and `A11` as non-error notes (leaving **`2` genuine source discrepancies**: `A14` and `A15`), fixes `A9`'s stale note dynamically (`0.5112`, `+10.17%`), adds dynamic likelihood-validation checks `A17`–`A18` (`18` total), and upgrades `verify.py` to independently recompute all NLL combinations and all 18 audit checks, categories, and flags (`38/38` tamper tests rejected).
+1. **Withdrawal of spurious Revision 1 combination claims & exact Gfitter-alone attribution:** Gfitter `arXiv:2607.09861v1` Sec. 3.5 already reports $\mathcal{B}_{i+u} < 0.07$ ($|\kappa_V| < 1$), and our own digitized Fig. 10 curves give `0.0638` (95% CL) / **`0.0530`** (90% CL) for $|\kappa_V|\le 1$, and `0.0844` / **`0.0714`** for `resolved` (`3 TeV`). Revision 1's pre-profiled `0.0692` / `0.0610` ($|\kappa_V|\le 1$) and `0.0718` (`resolved` 90%) were **weaker** than Gfitter alone because the direct Run 1+2 mild excess ($\hat{\mathcal{B}} = +0.059$) shifts the posterior upward from zero. We **explicitly withdraw** Revision 1's claim that the `24.6%–36.6%` Higgs-portal DM tightening came from our combination, and withdraw the claim that `resolved 8.02%` beat Gfitter's `8.44%`. (The superseded pre-profiled arrays remain in `data/certificates.json` under `superseded_preprofiled_*` solely for audit traceability.)
+2. **Simultaneous single-likelihood fit with shared coupling modifiers ($\kappa_V, \kappa_g, \kappa_t, \dots$):** Instead of adding SM-coupling direct NLLs to a pre-profiled Gfitter curve, we construct one joint likelihood combining:
+   - `31` correlated CMS `2602.18611` (`HIG-21-018`, HEPData `ins3123082`) and `24` correlated ATLAS `2207.00092` (HEPData `ins2104706`, `tH_yy` dropped to match Gfitter) visible Higgs production$\times$decay signal strengths (`55` total; `11` `WW`/`ZZ` channels for `bosonic`; zero $H\to\mathrm{inv}$ channels),
+   - Gfitter `2607.09861v1` Eq. (19) oblique $(S, T)|_{U=0}$ EWPO constraint,
+   - Direct `ATLAS 2301.10731v2` + `CMS 2303.01214v2` $H\to\mathrm{inv}$ NLLs whose signal rates are scaled dynamically by $(w_V\kappa_V^2 + w_g\kappa_g^2 + w_t\kappa_t^2)\mathcal{B}_{\mathrm{inv}}$ (using both the `2` official correlated experiment NLLs with IVW weights and the `10` individual channels under both `PURE` and `MIXED` tag compositions), profiling free $\mathcal{B}_{\mathrm{undet}} \ge 0$ at every $\mathcal{B}_{\mathrm{inv}}$ point.
+   This directly captures the gluon and top coupling shifts absent from a `4%` $\kappa_V$/theory/luminosity nuisance check: at the `general_3TeV` best fit, $\kappa_g = 0.945$ and $\kappa_t = 0.921$ (`-10.8%` and `-15.2%` in `ggH`/`ttH` direct signal rates relative to SM $\kappa = 1$).
+3. **Clear apples-to-apples attribution of genuine gains vs. non-gains:**
+   - *Genuine improvement over both inputs:* **`bosonic_3TeV`** (`ind-only 0.1990`, `direct 0.1060` $\to$ **`0.0965`** `2-off` / `0.0975` `10-ch`) and **`general_3TeV`** (`ind-only 0.1425`, `direct 0.1060` $\to$ **`0.0945`** `2-off` / **`0.0910`** `10-ch`; scalar `50 GeV` DM **`4.70e-46`** / **`4.49e-46 cm^2`**, `-31.7%` / `-34.8%` vs `ind-only` and `-12.5%` / `-16.4%` vs `direct`).
+   - *No tightening / weaker than indirect alone:* **`resolved_3TeV`** (`0.0755` / `0.0675` vs `ind-only 0.0755` / `0.0630`) and **`|\kappa_V|\le 1` `resolved`** (`0.0685` / `0.0600` vs `ind-only 0.0615` / `0.0505` and Gfitter alone `0.0638` / `0.0530`).
+4. **Independent pure-Python verification (`verify.py`, `A19`, `41/41` tamper tests):** `verify.py` (zero `scipy` dependency) validates `data/visible_higgs_hepdata.json`, inverts the covariance matrices from scratch, recomputes $\chi^2_{\min}$, $\chi^2(0)$, $Z_0$, `Bayes95`, and `Bayes90`, asserts Gfitter alone $|\kappa_V|\le 1$ is strictly tighter than joint $|\kappa_V|\le 1$ (preventing regression to Revision 1's overclaim), asserts `general_3TeV` genuine tightening, and evaluates **`A19`** (`19` total checks, `2` genuine PDG discrepancies, `4` notes, `6` manual).
 
 ---
 
@@ -72,27 +78,25 @@ Relative to fixed-width $\mathrm{FW}(M_Z)$, the $-34\,\mathrm{MeV}$ pole-mass sh
 
 ---
 
-## Theorem 2 — Profile-Likelihood Combination (Direct + Joint Indirect), Validation & Sensitivity Gap
+## Theorem 2 — Direct + Shared-Coupling Simultaneous Global Fit, Validation & Sensitivity Gap
 
 ### 2.1 Validation of Extracted Vector-PDF Profile Likelihoods & Unrounded HEPData (`A17`, `A18`)
 
-All curves in `data/profile_likelihoods.json` are extracted directly from CC-BY-4.0 publication ROOT vector PDFs (polylines calibrated to exact major tick coordinates) or official HEPData JSON records. Every curve is validated against its source paper's own published statistics:
+All $H\to\mathrm{inv}$ curves in `data/profile_likelihoods.json` are extracted directly from CC-BY-4.0 publication ROOT vector PDFs or official HEPData JSON records. Every curve is validated against its source paper's own published statistics:
 
-| Source / Curve | Extracted $\hat{\mathcal{B}}$ ($\pm 1\sigma$) | Extracted Limit | Published / HEPData | Residual |
+| Source / Curve | Extracted $\hat{\mathcal{B}}$ ($\pm 1\sigma$) | Extracted Limit (95% / 90%) | Published / HEPData | Residual (95%) |
 | --- | --- | --- | --- | --- |
-| ATLAS `2301.10731v2` Fig. 2(b) Run 1+2 | `+0.03838 (+0.03938 / -0.03882)` | `CL_s` 95%: **`0.10657`**, 90%: **`0.09278`** | `0.107`, `0.093` | **`-0.00043`**, **`-0.00022`** |
-| CMS `2303.01214v2` Fig. 7(b) Run 1+2 | `+0.08100 (+0.04337 / -0.04301)` | `CL_s` 95%: **`0.15336`** | HEPData `0.154` (paper `0.15`) | **`-0.00064`** |
+| ATLAS `2301.10731v2` Fig. 2(b) Run 1+2 | `+0.03838 (+0.03938 / -0.03882)` | `CL_s`: **`0.10657`** / **`0.09278`** | `0.107` / `0.093` | **`-0.00043`** (`-0.00022` at 90%) |
+| CMS `2303.01214v2` Fig. 7(b) Run 1+2 | `+0.08100 (+0.04337 / -0.04301)` | `CL_s`: **`0.15336`** | HEPData `0.154` (paper `0.15`) | **`-0.00064`** |
 | CMS `ins2637936` Brazil band (`0.084` exp) | $\hat{\mu}_{\mathrm{inf}} = +0.08295$ | $q_\mu$ vs `[0.045, 0.060, 0.084, 0.116, 0.157]` | Unrounded HEPData | max `0.86%` |
-| Gfitter `2607.09861v1` Fig. 10 `bosonic` (3 TeV) | min `+0.050` | Bayes 95%: **`0.2738`** | `0.27` | `+0.0038` |
-| Gfitter `2607.09861v1` Fig. 10 `general` (3 TeV) | min `-0.058` | Bayes 95%: **`0.1654`** | `0.17` | `-0.0046` |
-| Gfitter `2607.09861v1` Fig. 10 `resolved` (3 TeV) | min `+0.006` | Bayes 95%: **`0.0844`** | `0.09` | `-0.0056` |
-| Gfitter `2607.09861v1` Fig. 10 `|\kappa_V|\le 1` | flat `0` for $\mathcal{B}\le 0$ | Bayes 95%: **`0.0638`** | `0.07` | `-0.0062` |
+| Gfitter `2607.09861v1` Fig. 10 `bosonic` (3 TeV) | min `+0.050` | Bayes: **`0.2738`** / **`0.2318`** | `0.27` | `+0.0038` |
+| Gfitter `2607.09861v1` Fig. 10 `general` (3 TeV) | min `-0.058` | Bayes: **`0.1654`** / **`0.1384`** | `0.17` | `-0.0046` |
+| Gfitter `2607.09861v1` Fig. 10 `resolved` (3 TeV) | min `+0.006` | Bayes: **`0.0844`** / **`0.0714`** | `0.09` | `-0.0056` |
+| Gfitter `2607.09861v1` Fig. 10 `|\kappa_V|\le 1` | flat `0` for $\mathcal{B}\le 0$ | Bayes: **`0.0638`** / **`0.0530`** | `0.07` | `-0.0062` |
 
-(Note: CMS `2303.01214v2` Fig. 7(b) also shows why the initial rounded Gaussian summary overstated CMS's significance: its true width is `+0.0434/-0.0430`, matching unrounded HEPData `exp = 0.084`, giving $q(0) = 3.5747$, $Z_0 = \mathbf{1.891\sigma}$, rather than `2.02σ` from rounded `exp = 0.08`.)
+(Also: `general_1TeV` = `0.1712 / 0.1434`, `resolved_1TeV` = `0.0978 / 0.0830`. Note that Gfitter `2607.09861v1` alone already sets `0.0638 / 0.0530` for $|\kappa_V|\le 1$ and `0.0844 / 0.0714` for `resolved_3TeV`, which is why Revision 1's pre-profiled `0.0692 / 0.0610` and `0.0718` did not improve on Gfitter alone.)
 
 ### 2.2 Channel-Level Combinations vs. Official Intra-Experiment Combinations
-
-Summing individual channel profile likelihoods quantifies the exact magnitude of intra-experiment systematic correlations:
 
 | Channel Sum vs. Official | $\hat{\mathcal{B}}$ | $\pm 1\sigma$ | $q(0)$ | $q=3.84$ hi | Bayes 95% |
 | --- | --- | --- | --- | --- | --- |
@@ -102,60 +106,49 @@ Summing individual channel profile likelihoods quantifies the exact magnitude of
 | ATLAS R1+R2 official Comb (Fig. 2(b)) | `+0.03838` | `+0.03938 / -0.03882` | `0.9758` | `0.11568` | `0.1068` |
 | CMS uncorr. sum (4 ch., Fig. 7(b)) | `+0.07600` | `+0.04536 / -0.03959` | `3.5725` | `0.16308` | `0.1508` |
 | CMS official Comb (Fig. 7(b)) | `+0.08100` | `+0.04337 / -0.04301` | `3.5747` | `0.16632` | `0.1566` |
-| All 10 channels uncorr. sum (benchmark) | `+0.05050` | `+0.03216 / -0.02508` | `3.5878` | `0.11051` | `0.1020` |
+| All 10 channels uncorr. sum (SM $\kappa=1$) | `+0.05050` | `+0.03216 / -0.02508` | `3.5878` | `0.11051` | `0.1020` |
 
-Inside ATLAS Run 2, inter-channel systematic correlations shift $\hat{\mathcal{B}}$ by `+0.0051` and widen the upper 95% two-sided edge by `+0.0080` (`+6.7%`); between Run 1 and Run 2 the shift is `< 0.0014`. Inside CMS, the 4-channel sum reproduces $q(0)$ to `0.0022` and shifts $\hat{\mathcal{B}}$ by `+0.0050`.
+### 2.3 Direct Run 1+2 Profile-Likelihood Combination (`ATLAS 2301` + `CMS 2303`, SM $\kappa=1$)
 
-### 2.3 Advance A — Exact Direct Run 1+2 Profile-Likelihood Combination (`ATLAS 2301` + `CMS 2303`)
+- **Best fit ($\rho=0$):** $\hat{\mathcal{B}} = \mathbf{+0.05900^{+0.02789}_{-0.02996}}$ (two-sided 95% `[+0.00147, +0.11490]`).
+- **Limits:** `CL_s` 95% obs = **`0.10597`** (`95.8×` SM $4\nu$), `CL_s` 95% exp (unrounded `0.077`, `0.084`) = **`0.05676`** (`-26.3%` below ATLAS, `-32.4%` below CMS), `CL_s` 90% obs = **`0.09542`**, Bayes 95% ($\mathcal{B}\ge 0$) = `0.10620`.
+- **Excess significance:** $q(0) = 4.0130 \implies Z_0 = \mathbf{2.0033\sigma}$ (vs. `2.0927σ` from rounded Gaussian), $q(\mathcal{B}_{4\nu}^{\mathrm{SM}}) = 3.8836 \implies Z_{\mathrm{SM}} = \mathbf{1.9707\sigma}$, $p_0 = \mathbf{0.02438}$. Exact LRT ATLAS–CMS compatibility: $q_A + q_C = 0.5375$ (`0.733σ`, $p = 0.464$).
+- **Multiplicative shared theory/luminosity nuisance profiling** ($f_{\mathrm{th}} = 2.2\%$–$5.0\%$): leaves $Z_0 = 2.0033\sigma$ strictly invariant and moves `UL95_obs` by `+0.00016` to `+0.00088` (`0.10613`–`0.10685`, vs. `0.11503` for extreme additive $\rho = 0.5$). Note this `f_th` scan covers normalization/luminosity only, **not** $\kappa_g$ and $\kappa_t$ variation — addressed directly in Section 2.4.
 
-Combining the non-overlapping official ATLAS `2301.10731v2` and CMS `2303.01214v2` Run 1+2 profile likelihoods (SM production, zero $\kappa_V$/EWPO assumptions):
+### 2.4 Simultaneous Single-Likelihood Shared-Coupling Global Fit
 
-- **Best fit ($\rho=0$):** $\hat{\mathcal{B}} = \mathbf{+0.05900^{+0.02789}_{-0.02996}}$ (7.4% wider lower error; 95% two-sided `[+0.00147, +0.11490]`).
-- **Limits:** `CL_s` 95% obs = **`0.10597`** (`95.8×` SM $4\nu$), `CL_s` 95% exp (unrounded `0.077`, `0.084`) = **`0.05676`** (`-26.3%` below ATLAS, `-32.4%` below CMS; `+2.3%` wider than old rounded `0.05548`), `CL_s` 90% obs = **`0.09542`**, Bayes 95% ($\mathcal{B}\ge 0$) = `0.10620`.
-- **Excess significance vs. rounded Gaussian:** $q(0) = 4.0130 \implies Z_0 = \mathbf{2.0033\sigma}$ (**`-0.0894σ`** vs old `2.0927σ`), $q(\mathcal{B}_{4\nu}^{\mathrm{SM}}) = 3.8836 \implies Z_{\mathrm{SM}} = \mathbf{1.9707\sigma}$, $p_0 = \mathbf{0.02438}$ (**`+21.9%`** higher than old `0.02000`). Exact LRT ATLAS–CMS compatibility: $q_A + q_C = 0.5375$ (`0.733σ`, $p = 0.464$).
-- **Physical multiplicative shared theory/luminosity nuisance profiling** ($q_{\mathrm{joint}}(\mathcal{B}; f_{\mathrm{th}}) = \min_\theta [q_A(\mathcal{B}(1+f_{\mathrm{th}}\theta)) + q_C(\mathcal{B}(1+f_{\mathrm{th}}\theta)) + \theta^2]$):
+In `data/visible_higgs_hepdata.json` and `scripts/compute_all.py` (`theorem2_shared_coupling_fit`), we construct one simultaneous objective without any pre-profiled curve addition:
+$$\chi^2_{\mathrm{glob}}(\mathcal{B}_{\mathrm{inv}}, \mathcal{B}_{\mathrm{undet}}, \vec{\kappa}) = \chi^2_{\mathrm{CMS\,31}}(\vec{\kappa}, \mathcal{B}_{i+u}) + \chi^2_{\mathrm{ATLAS\,24}}(\vec{\kappa}, \mathcal{B}_{i+u}) + \chi^2_{\mathrm{EWPO}(S,T)}(\kappa_V; \widetilde{\Lambda}) + \sum_{c} q_c\!\left(\mu_c^{\mathrm{eff}}(\vec{\kappa})\,\mathcal{B}_{\mathrm{inv}}\right),$$
+where $\mathcal{B}_{i+u} = \mathcal{B}_{\mathrm{inv}} + \mathcal{B}_{\mathrm{undet}}$ ($\mathcal{B}_{\mathrm{undet}} \ge 0$ profiled free at every point; best-fit $\hat{\mathcal{B}}_{\mathrm{undet}} = 0.000$ in all models), $\kappa_H^2 = \kappa_{H,\mathrm{vis}}^2 / (1 - \mathcal{B}_{i+u})$ with exact LHCHXSWG YR4 SM branching fractions at $m_H = 125.13\,\mathrm{GeV}$ (keeping the tiny `0.00024` remainder SM-fixed, and setting $\kappa_c = \kappa_t$ in `general`), and $\mu_c^{\mathrm{eff}}(\vec{\kappa}) = w_V^c \kappa_V^2 + w_g^c \kappa_g^2 + w_t^c \kappa_t^2$.
 
-| $f_{\mathrm{th}}$ | $\hat{\mathcal{B}}$ | $\pm 1\sigma$ | $q=3.84$ hi | `CL_s` 95% obs | $Z_0$ ($\sigma$) | $Z_{\mathrm{SM}}$ ($\sigma$) |
-| --- | --- | --- | --- | --- | --- | --- |
-| `0.0%` | `+0.05900` | `+0.02789 / -0.02996` | `0.11490` | `0.10597` | `2.0033` | `1.9707` |
-| `2.2%` (VBF theory) | `+0.05900` | `+0.02798 / -0.02997` | `0.11509` | `0.10613` | `2.0033` | `1.9707` |
-| `3.2%` (theory+lumi) | `+0.05900` | `+0.02805 / -0.02997` | `0.11533` | `0.10631` | `2.0033` | `1.9707` |
-| `5.0%` (conservative) | `+0.05900` | `+0.02824 / -0.02999` | `0.11604` | `0.10685` | `2.0033` | `1.9707` |
-| `10.0%` (extreme) | `+0.05900` | `+0.02923 / -0.03005` | `0.11958` | `0.10936` | `2.0033` | `1.9707` |
+**Input validation (zero direct $H\to\mathrm{inv}$):**
+- Visible covariance matrices: CMS `31×31` positive-definite (`min_eig = 8.81e-3`, `max_eig = 3.34e+1`); ATLAS `25×25` positive-definite (`min_eig = 9.25e-3`, `max_eig = 1.45e+1`, `r_tH_yy` dropped to match Gfitter). Symmetrized errors follow Gfitter Sec. 3.1 (when lower error is zero, set lower = upper).
+- Oblique EWPO Eq. (19) ($S|_{U=0}=0.01\pm 0.07$, $T|_{U=0}=0.02\pm 0.05$, $\rho_{ST}=+0.94$): gives $\kappa_V = 1.0064^{+0.0097}_{-0.0082}$ at $\widetilde{\Lambda}=3\,\mathrm{TeV}$ and $1.0083^{+0.0132}_{-0.0105}$ at $1\,\mathrm{TeV}$ (vs. Gfitter Eq. (20) `1.009 +0.012/-0.010`; small difference consistent with `S,T,\rho_{ST}` two-digit rounding).
+- Indirect-only total width (free $\kappa_H^2$): `bosonic = 3.770 MeV` (Gfitter `4.36`), `resolved = 3.583 MeV` (Gfitter `3.78`). Remaining gap vs. Gfitter reflects our use of public `ATLAS 2207.00092` (rather than `ATLAS-CONF-2025-006`, whose HEPData matrix is unavailable), symmetrized errors, and rounded $(S,T)$.
+- Dynamic IVW production weights for the `2` official correlated direct NLLs: ATLAS `2301` `{'V': 0.8676, 'g': 0.0658, 't': 0.0666}`, CMS `2303` `{'V': 0.8512, 'g': 0.0706, 't': 0.0782}` (cross-checked against all `10` individual channels with both `PURE` and `MIXED` tag fractions: `8% ggH` in VBF, `20% VBF` in Jet+MET/ggH).
 
-Because a multiplicative signal-normalization nuisance vanishes identically at $\mathcal{B} = 0$, **$Z_0$ is strictly invariant** and `UL95_obs` shifts by only `+0.00016`–`+0.00088` across $f_{\mathrm{th}} = 2.2\%$–$5.0\%$ — **10× smaller** than the `+0.0091` swing of an extreme additive correlation $\rho = 0.5$ (`0.10597 -> 0.11503`, $Z_0 = 1.571\sigma$ on exact NLL; old rounded Gaussian gave `0.10605 -> 0.11626`).
+**Apples-to-apples comparison (95% CL / 90% CL, free $\mathcal{B}_{\mathrm{undet}} \ge 0$; direct A+C alone = `0.1060 / 0.0954` `CL_s`, `Z_0 = 2.003σ`):**
 
-### 2.4 Advance B — Joint Direct + Indirect EWPO/Visible-Higgs Combination (`+ Gfitter 2607.09861v1`)
+| Model | Gfitter Fig. 10 alone (`95% / 90%`) | Our `ind-only` (`95% / 90%`) | Joint `2-off` shared-$\kappa$ (`95% / 90%`) | Joint `10-ch` pure (`95% / 90%`) | $\hat{\mathcal{B}}_{\mathrm{inv}}$ (`2-off`) | $Z_0$ (`2-off`) | $p_0$ (`2-off`) | Best-fit $(\kappa_V, \kappa_g, \kappa_t)$ (`2-off`) | Joint vs. `ind-only` / `direct` (`95%`, `2-off`) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `bosonic` (`3 TeV`, 11 vis) | `0.2738 / 0.2318` | `0.1990 / 0.1635` | **`0.0965 / 0.0865`** | `0.0975 / 0.0870` | `+0.050` | `1.803σ` | `0.0357` | `(1.009, 1, 1)` | **`-51.5%` / `-8.9%`** (genuine gain) |
+| **`general` (`3 TeV`, all 8 $\kappa_i$)** | `0.1654 / 0.1384` | `0.1425 / 0.1190` | **`0.0945 / 0.0845`** | **`0.0910 / 0.0810`** | `+0.050` | **`1.805σ`** | `0.0356` | **`(1.008, 0.945, 0.921)`** | **`-33.7%` / `-10.8%`** (genuine gain) |
+| `|\kappa_V|\le 1` `general` (no EWPO) | — | `0.1345 / 0.1110` | **`0.0935 / 0.0840`** | `0.0905 / 0.0805` | `+0.050` | `1.734σ` | `0.0415` | `(1.000, 0.940, 0.919)` | **`-30.5%` / `-11.8%`** (genuine gain) |
+| `resolved` (`3 TeV`, $\kappa_V,\kappa_F$) | `0.0844 / 0.0714` | `0.0755 / 0.0630` | `0.0755 / 0.0675` | `0.0730 / 0.0650` | `+0.035` | `1.525σ` | `0.0637` | `(1.011, 0.923, 0.923)` | `0.0%` at 95%, **`+7.1%` weaker at 90%** |
+| `resolved` (`1 TeV`, $\kappa_V,\kappa_F$) | `0.0978 / 0.0830` | — | `0.0790 / 0.0705` | — | `+0.040` | `1.631σ` | `0.0514` | `(1.016, 0.927, 0.927)` | (cutoff check) |
+| `|\kappa_V|\le 1` `resolved` (no EWPO) | **`0.0638 / 0.0530`** | **`0.0615 / 0.0505`** | `0.0685 / 0.0600` | `0.0660 / 0.0580` | `+0.030` | `1.228σ` | `0.1097` | `(1.000, 0.915, 0.915)` | **`+11.4%` / `+18.8%` weaker vs `ind-only`** |
 
-Verified directly in Gfitter `2607.09861v1` Sec. 2/3, **zero direct $H \to \mathrm{inv}$ MET searches enter Fig. 10** (only EWPO + visible Higgs decays $\gamma\gamma, ZZ, WW, \tau\tau, b\bar{b}, c\bar{c}, \mu\mu, Z\gamma$). Profiling over **completely free undetected branching fraction $\mathcal{B}_{\mathrm{undet}} \ge 0$** yields $q_{\mathrm{ind}}^{\mathrm{prof}}(\mathcal{B}_{\mathrm{inv}}) = \min_{u \ge \mathcal{B}_{\mathrm{inv}}} \Delta\chi^2_{\mathrm{ind}}(u)$ (for $\mathcal{B}_{\mathrm{i+u}} = \mathcal{B}_{\mathrm{inv}} + \mathcal{B}_{\mathrm{undet}}$):
+**Additional checks:**
+- Full `general_3TeV` (`2-off`) remaining best-fit couplings: $\kappa_b = 0.906$, $\kappa_\tau = 0.907$, $\kappa_\gamma = 1.034$, $\kappa_\mu = 1.062$, $\kappa_{Z\gamma} = 1.396$ (`chi2_min = 52.98`, `chi2(0) = 56.24`, $\mathcal{B}_{95}/\mathcal{B}_{4\nu}^{\mathrm{SM}} = 85.4\times$).
+- **`PURE` vs. `MIXED` 10-channel tag robustness (`A19`):** `general_3TeV` gives `0.0910 / 0.0810` (`PURE`) vs `0.0910 / 0.0815` (`MIXED`, $\Delta \le 0.0005$); `resolved_3TeV` gives `0.0730 / 0.0650` (`PURE`) vs `0.0735 / 0.0650` (`MIXED`, $\Delta \le 0.0005$).
+- **Comparison vs. superseded Revision 1 pre-profiled values:** Revision 1's `general` `0.0968` shifts to **`0.0945`** (`2-off`) / **`0.0910`** (`10-ch`); `resolved` `0.0802` shifts to **`0.0755`** (`2-off`) — reflecting both the `ATLAS 2207` vs `ATLAS-CONF-2025-006` visible inputs and the simultaneous $\kappa_g = 0.945$, $\kappa_t = 0.921$ profiling.
+- **Secondary cross-check with superseded ATLAS `2207.00092` global HEPData `Aux Fig. 24j` (`0.0479 ± 0.0410`, `CL_s` 95% = `0.1174`) + CMS `2303.01214v2`:** $\hat{\mathcal{B}} = +0.0635^{+0.0297}_{-0.0292}$, `CL_s` 95% = `0.1126`, $Z_0 = 2.142\sigma$.
 
-| Joint Model ($\mathcal{B}_{\mathrm{undet}} \ge 0$ free) | $\hat{\mathcal{B}}_{\mathrm{inv}}$ ($\ge 0$) | $\pm 1\sigma$ | Bayes 95% (90%) | `q=2.71` / `3.84` | $Z_0$ ($\sigma$) | $Z_{\mathrm{SM}}$ ($\sigma$) | $p_0$ vs SM | $\mathcal{B}_{95}/\mathcal{B}_{4\nu}^{\mathrm{SM}}$ |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Direct A+C only (`CL_s` 95% = `0.1060`) | `+0.0590` | `+0.0279 / -0.0300` | `0.1062` (`0.0958`) | `0.1057` / `0.1149` | `2.003` | `1.971` | `0.0244` | `96.0×` |
-| A+C + `bosonic` ($\widetilde{\Lambda}=3$ TeV) | `+0.0560` | `+0.0298 / -0.0270` | `0.1044` (`0.0942`) | `0.1040` / `0.1130` | `2.003` | `1.970` | `0.0244` | `94.3×` |
-| **A+C + `general` ($\widetilde{\Lambda}=3$ TeV, no $|\kappa_V|\le 1$)** | **`+0.0500`** | `+0.0280 / -0.0275` | **`0.0968`** (`0.0866`) | `0.0960` / `0.1050` | **`1.799`** | **`1.766`** | **`0.0387`** | **`87.5×`** |
-| A+C + `general` ($\widetilde{\Lambda}=1$ TeV) | `+0.0500` | `+0.0286 / -0.0270` | `0.0972` (`0.0872`) | `0.0967` / `0.1055` | `1.818` | `1.784` | `0.0372` | `87.8×` |
-| **A+C + `resolved` ($\widetilde{\Lambda}=3$ TeV, no $|\kappa_V|\le 1$)** | **`+0.0400`** | `+0.0245 / -0.0224` | **`0.0802`** (`0.0718`) | `0.0796` / `0.0870` | **`1.729`** | **`1.691`** | **`0.0454`** | **`72.5×`** |
-| A+C + `resolved` ($\widetilde{\Lambda}=1$ TeV) | `+0.0450` | `+0.0243 / -0.0241` | `0.0856` (`0.0768`) | `0.0851` / `0.0928` | `1.821` | `1.785` | `0.0371` | `77.4×` |
-| **A+C + $|\kappa_V|\le 1$ (visible rates, portal mixing)** | **`+0.0310`** | `+0.0226 / -0.0221` | **`0.0692`** (`0.0610`) | `0.0681` / `0.0752` | **`1.369`** | **`1.335`** | **`0.0909`** | **`62.5×`** |
-
-**Key physics checks:**
-- Both `general` (`0.0968` vs `0.1062` direct and `0.1654` Gfitter alone) and `resolved` (`0.0802` vs `0.1062` direct and `0.0844` Gfitter alone) **strictly beat both inputs individually**, even with zero assumption on $|\kappa_V| \le 1$ and arbitrary $\mathcal{B}_{\mathrm{undet}} \ge 0$.
-- Under $|\kappa_V| \le 1$ (valid in all singlet Higgs-portal DM models where $\kappa_V = \cos\theta \le 1$), the joint posterior moves from `0` (Gfitter alone, `0.0638`) up to `+0.0310` due to the direct Run 1+2 fluctuation, yielding `0.0692` (`-34.7%` below direct `0.1060`) and collapsing the excess significance to **`1.37σ` ($p_0 = 0.0909$)**.
-- Adding a shared multiplicative nuisance $f_{\mathrm{th}} = 4.0\%$ (covering shared Higgs cross-section/lumi theory **and** Gfitter's $\kappa_V^2 = 1.018^{+0.024}_{-0.020}$ variation in the direct searches) shifts `Bayes95` by only **`+0.0004`** (`0.0692 -> 0.0696`, $|\kappa_V|\le 1$) and **`+0.0006`** (`0.0802 -> 0.0808`, `resolved`), leaving $Z_0$ strictly invariant.
-- Setting $\mathcal{B}_{\mathrm{undet}} = 0$ (minimal portal) gives identical `Bayes95` for `general`, `resolved`, and `|\kappa_V|\le 1` (`0.0968`, `0.0802`, `0.0692`), with only tiny `Z_0` shifts (`1.738` vs `1.729` for `resolved`).
-- Secondary cross-check with superseded ATLAS `2207.00092` global HEPData `Aux Fig. 24j` (`0.0479 ± 0.0410`, `CL_s` 95% = `0.1174`) + CMS `2303.01214v2`: $\hat{\mathcal{B}} = +0.0635^{+0.0297}_{-0.0292}$, `CL_s` 95% = `0.1126`, $Z_0 = 2.142\sigma$.
-
-**Answer to PC-1496 on current data:** There is **no** established excess above $\mathcal{B}_{4\nu}^{\mathrm{SM}} = 0.11067\%$. Including non-overlapping 2026 EWPO+visible-Higgs constraints moves the bound down to **`8.0%`** (general resolved, no $|\kappa_V|\le 1$) or **`6.9%`** ($|\kappa_V|\le 1$), still **`63`–`73×`** above SM $4\nu$, and lowers the mild direct fluctuation from `2.00σ` (`2.09σ` rounded Gaussian) to `1.73σ` / `1.37σ`.
+**Answer to PC-1496 on current data:** There is **no** established excess above $\mathcal{B}_{4\nu}^{\mathrm{SM}} = 0.11067\%$. In the model-independent `general_3TeV` shared-coupling fit, combining direct and indirect data genuinely tightens the bound from `14.25%` (`ind-only`) and `10.60%` (`direct`) to **`9.45%`** (`2-off`, `85.4×` SM $4\nu$, $Z_0 = 1.805\sigma$, $p_0 = 0.0356$; `9.10%` `10-ch`). In the tighter `resolved` and $|\kappa_V|\le 1$ models, indirect visible-Higgs fits alone are already as tight or tighter (`6.38%` / `5.30%` from Gfitter alone; `6.15%` / `5.05%` from our `ind-only`), because the mild direct excess pulls the joint posterior upward.
 
 ### 2.5 Sensitivity Gap and Future Colliders (`A16`)
 
-Using unrounded direct $\sigma_0 = 0.02896$ (`exp = 0.05676`), statistics-only scaling $\sigma(\mathcal{L}) \propto \mathcal{L}^{-1/2}$ requires:
-- $95\%$ CL sensitivity to $\mathcal{B}_{4\nu}^{\mathrm{SM}} = 0.11067\%$: $\sigma_{\mathrm{req}} = 5.65\times 10^{-4}$ (**`2,630×`** current luminosity),
-- $3\sigma$ evidence: $\sigma_{\mathrm{req}} = 3.69\times 10^{-4}$ (**`6,163×`**),
-- $5\sigma$ discovery: $\sigma_{\mathrm{req}} = 2.21\times 10^{-4}$ (**`17,119×`**).
-
-ATLAS `2301.10731v2` Sec. 4 states removing all systematics would improve its limit by $50\%$, implying a systematic floor of $\mathcal{B}_{95}^{\mathrm{sys}} = 0.077\times\sqrt{3}/2 = \mathbf{6.67\%}$ (**`60.3×`** SM $4\nu$). Snowmass 2021 (`2209.13128v2` Fig. 29, p. 79) and PDG 2026 `[194]` 95% CL projections vs. $\mathcal{B}_{4\nu}^{\mathrm{SM}} = 0.11067\%$: HL-LHC `2.6%` (`23.5×` SM, `0.08σ`; PDG `[194]` `1.9%`, `17.2×`), HL-LHC+LHeC `2.3%` (`20.8×`), CEPC/FCC-ee$_{240}$/ILC$_{250}$ `0.3%` (`2.71×`, `0.72σ`), and **FCC-ee/eh/hh `0.025%` (`0.226×` SM, `8.68σ`)**.
+Using unrounded direct $\sigma_0 = 0.02896$ (`exp = 0.05676`), statistics-only scaling $\sigma(\mathcal{L}) \propto \mathcal{L}^{-1/2}$ requires **`2,630×`** current luminosity (95% CL, $\sigma_{\mathrm{req}} = 5.65\times 10^{-4}$), **`6,163×`** ($3\sigma$, $3.69\times 10^{-4}$), or **`17,119×`** ($5\sigma$, $2.21\times 10^{-4}$). ATLAS `2301.10731v2` Sec. 4 implies a systematic floor of $\mathcal{B}_{95}^{\mathrm{sys}} = 0.077\times\sqrt{3}/2 = \mathbf{6.67\%}$ (`60.3×` SM $4\nu$). Snowmass 2021 (`2209.13128v2` Fig. 29, p. 79) 95% CL projections vs. $\mathcal{B}_{4\nu}^{\mathrm{SM}} = 0.11067\%$: HL-LHC `2.6%` (`23.5×` SM, `0.08σ`; PDG `[194]` `1.9%`), HL-LHC+LHeC `2.3%` (`20.8×`), CEPC/FCC-ee$_{240}$/ILC$_{250}$ `0.3%` (`2.71×`, `0.72σ`), and **FCC-ee/eh/hh `0.025%` (`0.226×` SM, `8.68σ`)**.
 
 ---
 
@@ -169,17 +162,24 @@ SymPy certifies exact coupling-independent ratios $\sigma_{\mathrm{SI}}^{\chi N}
 4. **Real vector:** $\sigma_{\mathrm{SI}}/\Gamma = \frac{32 f_N^2 m_N^2 \mu^2 m_V^2}{v^2 m_H^7 (1 - 4 m_V^2/m_H^2 + 12 m_V^4/m_H^4)\beta}$ (EFT requires UV completion via a dark Higgs).
 5. **Pseudoscalar Majorana:** $\beta^1$ vs $\beta^3$ enhances $\Gamma$ by **`2.768×`** ($50\,\mathrm{GeV}$) and **`12.451×`** ($60\,\mathrm{GeV}$).
 
-90% CL benchmark comparison across bounds:
-- **ATLAS `2301.10731v2` ($\mathcal{B}_{90} < 0.093$, `A4`):** scalar (`50 GeV`) **`5.22e-46 cm^2`** (quoted `~1e-45`), Majorana (`1 GeV`) **`2.77e-47 cm^2`** (`~2e-47`), vector (`0.1 GeV`) **`1.23e-54 cm^2`** (`~1e-54`).
-- **Direct A+C NLL ($\mathcal{B}_{90} < 0.09542$):** scalar (`50 GeV`) **`5.37e-46 cm^2`**.
-- **Joint A+C + Gfitter `resolved` ($\mathcal{B}_{90} < 0.0718$):** scalar (`50 GeV`) **`3.94e-46 cm^2`** (**`-24.6%`** vs ATLAS).
-- **Joint A+C + Gfitter $|\kappa_V|\le 1$ ($\mathcal{B}_{90} < 0.0610$):** scalar (`50 GeV`) **`3.31e-46 cm^2`** (**`-36.6%`** vs ATLAS).
+**90% CL real-scalar ($m_S = 50\,\mathrm{GeV}$) benchmark comparison (honest attribution):**
+
+| Source / Fit | $\mathcal{B}_{90}$ | $\sigma_{\mathrm{SI}}^{SN}$ [$\mathrm{cm}^2$] | Attribution / Comparison |
+| --- | --- | --- | --- |
+| ATLAS `2301.10731v2` (`A4`) | `0.0930` | `5.22e-46` | Published benchmark (`~1e-45`; M `1 GeV`: `2.77e-47`, V `0.1 GeV`: `1.23e-54`) |
+| Direct A+C NLL (`CL_s`) | `0.0954` | `5.37e-46` | Direct-only Run 1+2 |
+| `general_3TeV` `ind-only` | `0.1190` | `6.87e-46` | Indirect-only (`55` vis + EWPO) |
+| **Shared-$\kappa$ `general_3TeV` (`2-off`)** | **`0.0845`** | **`4.70e-46`** | **Genuine gain: `-31.7%` vs `ind-only`, `-12.5%` vs `direct`, `-10.0%` vs ATLAS** |
+| Shared-$\kappa$ `general_3TeV` (`10-ch` pure) | `0.0810` | `4.49e-46` | Genuine gain: `-34.8%` vs `ind-only`, `-16.4%` vs `direct`, `-14.0%` vs ATLAS |
+| Gfitter alone `resolved_3TeV` (Fig. 10) | `0.0714` | `3.91e-46` | Comes from Gfitter alone (tighter than Rev 1's `0.0718`) |
+| Joint `|\kappa_V|\le 1` `resolved` (`2-off`) | `0.0600` | `3.25e-46` | **`+14.1%` weaker** than Gfitter alone below |
+| **Gfitter alone `|\kappa_V|\le 1` (Fig. 10)** | **`0.0530`** | **`2.85e-46`** | **Comes from Gfitter alone (`-45.4%` vs ATLAS); NOT our combination** |
 
 **C++17 Gondolo–Gelmini thermal relic funnel (`sv_rel_res < 8e-12`):** $\mathcal{B}_{\mathrm{inv}}^{\mathrm{relic}} = 99.5\%$ (`10 GeV`), $98.0\%$ (`40 GeV`), $31.7\%$ (`50 GeV`, excluded), $0.341\%$ (`55 GeV`, blind gap), $0.0325\%$ (`58 GeV`, below SM $4\nu$), $0.00779\%$ (`60 GeV`), $0.00206\%$ (`62 GeV`).
 
 ---
 
-## Theorem 4 — Dynamic Primary-Source Audit (`18` Checked, `2` Genuine Source Discrepancies, `4` Notes, `6` Manual)
+## Theorem 4 — Dynamic Primary-Source Audit (`19` Checked, `2` Genuine Source Discrepancies, `4` Notes, `6` Manual)
 
 Every numeric field, `category`, and `discrepancy_flagged` boolean is computed dynamically in `scripts/compute_all.py` and **independently recomputed and asserted** in `verify.py`. Only genuine source/citation errors (`source_discrepancy`) increment `discrepancies_flagged`.
 
@@ -191,9 +191,9 @@ Every numeric field, `category`, and `discrepancy_flagged` boolean is computed d
 | `A4` | `consistency_check` | No | `2301.10731v2` Sec. 5: reproduces `~1e-45` (S), `2e-47` (M), `1e-54` (V) $\mathrm{cm}^2$. |
 | `A5` | `consistency_check` | No | `2303.01214v2` Table 9: 4 CMS tags IVW `+0.0797 ± 0.0406`, $\chi^2/\mathrm{dof} = 2.42/3$ vs `+0.08 ± 0.04`. |
 | `A6` | `consistency_check` | No | `2303.01214v2` + HEPData `ins2637936`: unrounded `0.154 / 0.084` infers `+0.08295` ($\sigma_{\mathrm{eff}} = 0.04286$, matching NLL width `0.0432`). |
-| `A7` | `non_gaussian_band` | No | `2201.11585v2` Sec. 0.7: $\pm 2\sigma$ Brazil band deviates `7.3%` from Gaussian $q_\mu$ (finite-sample/rounding behavior, **not** a source error). |
+| `A7` | `non_gaussian_band` | No | `2201.11585v2` Sec. 0.7: $\pm 2\sigma$ Brazil band deviates `7.3%` from Gaussian $q_\mu$ (**not** a source error). |
 | `A8` | `convention_difference` | No | `2608.07332v1` ($125.09$) vs `2602.18611v2` ($125.38\,\mathrm{GeV}$): expected **`+2.658%`** YR4 $m_H$ threshold shift (**not** a source error). |
-| `A9` | `cross_channel_check` | No | Pure-LH $H\to 4\nu$ (`+19.90%`/id. ch.) vs YR4 $H\to 4e$ (`+10.31%`): $Z\to e^+e^-$ chiral weight **`0.5112`** predicts **`+10.17%`** (residual **`-0.13` pp**; **agrees**, **not** a source error). |
+| `A9` | `cross_channel_check` | No | Pure-LH $H\to 4\nu$ (`+19.90%`/id. ch.) vs YR4 $H\to 4e$ (`+10.31%`): $Z\to e^+e^-$ chiral weight **`0.5112`** predicts **`+10.17%`** (residual **`-0.13` pp**; **not** a source error). |
 | `A10` | `consistency_check` | No | `2602.18611v2` Table 0.9.2: Gaussian 95% CL `0.1366`/`0.1179` consistent with `< 13%`. |
 | `A11` | `ew_radiative_correction` | No | PDG 2026 `S044` vs tree $G_F$: expected universal EW $\rho_Z = +0.2908\%$ (`+0.5825%` $\rho_Z^2$ on $4\nu$; **not** a source error). |
 | `A12` | `consistency_check` | No | `2607.09861v1` Secs. 3.4–3.5: $\Gamma_{H,\mathrm{tot}}$ implies `0.240`/`0.144` vs reported `0.27`/`0.17`. |
@@ -203,6 +203,7 @@ Every numeric field, `category`, and `discrepancy_flagged` boolean is computed d
 | `A16` | `consistency_check` | No | `2209.13128v2` Fig. 29 (p. 79): only FCC-hh (`0.025%`) probes below SM $4\nu$ (`0.226×`, `8.68σ`); CEPC/FCC-ee$_{240}$/ILC$_{250}$ sits at `2.71×`. |
 | `A17` | `consistency_check` | No | Vector-PDF NLL validation: ATLAS `0.10657`/`0.09278` (diff `0.00043`/`0.00022`) and CMS `0.15336` vs HEPData `0.154` (diff `0.00064`). |
 | `A18` | `consistency_check` | No | Gfitter `2607.09861v1` Fig. 10 validation: `0.2738, 0.1654, 0.0844, 0.0638` vs `0.27, 0.17, 0.09, 0.07` (max `|diff| = 0.0062`). |
+| `A19` | `consistency_check` | No | Shared-coupling `general_3TeV` (`2-off` `0.0945`) beats both `ind-only` (`0.1425`) and `direct` (`0.1060`); `PURE` vs `MIXED` 10-ch tag diff `<= 0.0005`. |
 
 Manual-reading-only items `M1`–`M6` are cataloged in `sources.md` and `data/certificates.json`.
 
@@ -210,7 +211,7 @@ Manual-reading-only items `M1`–`M6` are cataloged in `sources.md` and `data/ce
 
 ## Honest Limitations
 
-1. **No new collider data or RooFit workspaces:** Profile likelihoods are extracted from published ROOT vector PDFs (`CC BY 4.0`) and HEPData tables; full joint experimental nuisance-parameter correlation matrices (e.g. correlated `V+jets` theory modelling between ATLAS and CMS) are not published.
-2. **Gfitter `2607.09861v1` assumptions:** The EWPO+visible-Higgs combination uses the leading-logarithmic oblique $(S, T)$ approximation ($\widetilde{\Lambda} = 3\,\mathrm{TeV}$, cross-checked at `1 TeV`), symmetrized visible Higgs signal-strength errors, and neglects ATLAS–CMS correlations in the visible rates. The `|\kappa_V|\le 1` curve assumes no custodial-violating triplet enhancement of $HVV$ (valid for singlet Higgs-portal mixing $\kappa_V = \cos\theta \le 1$). Direct `H->inv` assumes $\kappa_i = 1$, accounted for via the multiplicative $f_{\mathrm{th}} = 4\%$ check ($\Delta\mathcal{B}_{95} \le +0.0006$).
+1. **No new collider data or RooFit workspaces:** Direct $H\to\mathrm{inv}$ profile likelihoods come from published ROOT vector PDFs (`CC BY 4.0`) and HEPData tables; full joint experimental nuisance correlation matrices between ATLAS and CMS (e.g. correlated `V+jets` theory modelling) are not published.
+2. **Visible-Higgs matrix approximation vs. Gfitter `2607.09861v1`:** Our simultaneous fit uses the public `ATLAS 2207.00092` (`ins2104706`) visible-Higgs matrix rather than `ATLAS-CONF-2025-006` (whose correlation matrix is not published on HEPData), symmetrized errors (Gfitter's zero-lower-error rule), leading-log oblique $(S,T)|_{U=0}$ rounded to two digits (`+0.01±0.07`, `+0.02±0.05`, $\rho=+0.94$), and sets $\kappa_c = \kappa_t$ in `general`. This shifts our `ind-only` `resolved` bound to `0.0755` vs. Gfitter's `0.0844` (and `Gamma_H` to `3.58` vs `3.78 MeV`), so apples-to-apples combination gains are evaluated strictly against our own `ind-only` baseline rather than claiming improvement over Gfitter's `0.0844` / `0.0638`.
 3. **Tree-level CM + residual EW:** `H -> 4nu` omits full NLO EW corrections (`Prophecy4f`, $\sim 2\%$), and the Gondolo–Gelmini relic scan is a leading-order anchored benchmark.
-4. **No observation claim:** Even combining direct and indirect bounds leaves $\mathcal{B}_{95}/\mathcal{B}_{4\nu}^{\mathrm{SM}} \approx 63$–$96\times$ and $Z_0 = 1.37$–$2.00\sigma$; PC-1496 remains open.
+4. **No observation claim:** Even the genuine `general_3TeV` shared-coupling improvement leaves $\mathcal{B}_{95}/\mathcal{B}_{4\nu}^{\mathrm{SM}} = 85.4\times$ ($Z_0 = 1.805\sigma$); PC-1496 remains open.

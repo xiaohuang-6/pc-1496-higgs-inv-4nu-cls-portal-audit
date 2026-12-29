@@ -783,13 +783,355 @@ def theorem2_profile_likelihoods(inp: dict, br_sm_4nu: float) -> dict:
         },
         "direct_mult_theory_nuisance_scan": mult_nuisance_scan,
         "direct_add_syst_nll_rho_scan": add_nll_rho_scan,
-        "joint_direct_plus_gfitter_bu_free": joint_b_undet_free,
-        "joint_direct_plus_gfitter_bu_zero": joint_b_undet_zero,
-        "joint_direct_plus_gfitter_fth4_check": joint_fth4_checks,
+        "gfitter_alone_summary": {
+            k: {
+                "bayes95": round(_nll_bayesian_upper(gf[k], 0.95), 5),
+                "bayes90": round(_nll_bayesian_upper(gf[k], 0.90), 5),
+                "reported_95": gf_val[k]["reported_95"],
+            }
+            for k in ("bosonic_3TeV", "general_3TeV", "resolved_3TeV", "resolved_1TeV", "general_1TeV", "kv_le_1_visible")
+        },
+        "superseded_preprofiled_joint_bu_free": joint_b_undet_free,
+        "superseded_preprofiled_joint_bu_zero": joint_b_undet_zero,
+        "superseded_preprofiled_fth4_check": joint_fth4_checks,
+        "shared_coupling_global_fit": theorem2_shared_coupling_fit(inp, nll, br_sm_4nu),
         "bonus_atlas2207_plus_cms2303": {
             "atlas_2207_aux24j_obs": {**a22_sum, "ul95_cls_obs": round(a22_cls95, 5)},
             "combined": {**g22_sum, "ul95_cls_obs": round(g22_cls95, 5)},
         },
+    }
+
+
+def _nll_interp_extrap(curve: list[list[float]], x: float) -> float:
+    x0, y0 = curve[0]
+    x1, y1 = curve[-1]
+    if x < x0:
+        dx = x0 - x
+        x2, y2 = curve[min(5, len(curve) - 1)]
+        sl = (y2 - y0) / (x2 - x0)
+        return y0 + max(-sl, 2.0) * dx + 100.0 * dx * dx
+    if x > x1:
+        dx = x - x1
+        x2, y2 = curve[-min(6, len(curve))]
+        sl = (y1 - y2) / (x1 - x2)
+        return y1 + max(sl, 2.0) * dx + 100.0 * dx * dx
+    for k in range(len(curve) - 1):
+        a, ya = curve[k]
+        b, yb = curve[k + 1]
+        if a <= x <= b:
+            return ya if b == a else ya + (x - a) / (b - a) * (yb - ya)
+    return 0.0
+
+
+def theorem2_shared_coupling_fit(inp: dict, nll: dict, br_sm_4nu: float) -> dict:
+    """Simultaneous single-likelihood global fit with SHARED coupling modifiers.
+
+    Combines (zero pre-profiled curve addition):
+      - 31 correlated CMS 2602.18611 visible prod x decay signal strengths (HEPData ins3123082)
+      - 24 correlated ATLAS 2207.00092 visible prod x decay signal strengths (HEPData ins2104706; tH_yy dropped)
+      - Gfitter 2607.09861v1 Eq. (19) oblique (S, T)|_{U=0} EWPO constraint
+      - Direct H -> inv NLLs scaled dynamically by (w_V kV^2 + w_g kg^2 + w_t kt^2) * B_inv
+        (both 2 official correlated experiment NLLs and 10 individual channels, PURE & MIXED)
+    """
+    import numpy as np
+    from scipy.optimize import minimize
+
+    vis = json.loads((REPO / "data" / "visible_higgs_hepdata.json").read_text(encoding="utf-8"))
+    br_sm = vis["yr4_br_sm_125p13"]
+    br_other = 1.0 - sum(br_sm.values())
+    ew = vis["ewpo_st_u0"]
+    cW2 = (ew["mW_GeV"] / ew["mZ_GeV"]) ** 2
+    invV_ST = np.linalg.inv(np.array([
+        [ew["sS"] ** 2, ew["rho_ST"] * ew["sS"] * ew["sT"]],
+        [ew["rho_ST"] * ew["sS"] * ew["sT"], ew["sT"] ** 2],
+    ]))
+
+    cms_spec = vis["cms_2602"]["spec"]
+    cms_val = np.array(vis["cms_2602"]["val"], dtype=float)
+    cms_err = np.array(vis["cms_2602"]["err_sym"], dtype=float)
+    cms_R = np.array(vis["cms_2602"]["corr"], dtype=float)
+    cms_V = np.outer(cms_err, cms_err) * cms_R
+    cms_invV = np.linalg.inv(cms_V)
+
+    atl_keys = vis["atlas_2207"]["keys"]
+    atl_val = np.array(vis["atlas_2207"]["val"], dtype=float)
+    atl_err = np.array(vis["atlas_2207"]["err_sym"], dtype=float)
+    atl_R = np.array(vis["atlas_2207"]["corr"], dtype=float)
+    atl_V = np.outer(atl_err, atl_err) * atl_R
+    atl_keep = [i for i, k in enumerate(atl_keys) if k != "r_tH_yy"]
+    atl_invV_k = np.linalg.inv(atl_V[np.ix_(atl_keep, atl_keep)])
+    atl_val_k = atl_val[atl_keep]
+
+    cms_bos = [i for i, (p, d) in enumerate(cms_spec) if p in ("VBF", "WH", "ZH") and d in ("ZZ", "WW")]
+    atl_bos = [i for i, k in enumerate(atl_keys) if any(p in k for p in ("VBF", "WH", "ZH", "VH")) and any(d in k for d in ("ZZ", "WW"))]
+    cms_invV_bos = np.linalg.inv(cms_V[np.ix_(cms_bos, cms_bos)])
+    atl_invV_bos = np.linalg.inv(atl_V[np.ix_(atl_bos, atl_bos)])
+
+    def chi2_ewpo(kv: float, Lt: float | None) -> float:
+        if Lt is None:
+            return 0.0
+        d = 1.0 - kv * kv
+        if abs(d) < 1e-12:
+            S = T = 0.0
+        else:
+            L = math.log((Lt ** 2 / abs(d)) / (ew["mH_GeV"] ** 2))
+            S = d / (12.0 * math.pi) * L
+            T = -3.0 * d / (16.0 * math.pi * cW2) * L
+        v = np.array([S - ew["S0"], T - ew["T0"]])
+        return float(v @ invV_ST @ v)
+
+    def make_kp(mode: str, th) -> dict:
+        if mode == "bosonic":
+            return {"V": float(th[0]), "g": 1.0, "t": 1.0, "b": 1.0, "tau": 1.0, "c": 1.0, "yy": 1.0, "Zy": 1.0, "mm": 1.0}
+        if mode == "resolved":
+            kV, kF = float(th[0]), float(th[1])
+            return {
+                "V": kV, "g": kF, "t": kF, "b": kF, "tau": kF, "c": kF,
+                "yy": math.sqrt(max(1e-9, 0.068 * kF**2 - 0.657 * kF * kV + 1.589 * kV**2)),
+                "Zy": math.sqrt(max(1e-9, 0.003 * kF**2 - 0.121 * kF * kV + 1.118 * kV**2)),
+                "mm": kF,
+            }
+        kV, kg, kt, kb, ktau, kyy, kmm, kZy = [float(x) for x in th]
+        return {"V": kV, "g": kg, "t": kt, "b": kb, "tau": ktau, "c": kt, "yy": kyy, "Zy": kZy, "mm": kmm}
+
+    def kH_vis2(kp: dict) -> float:
+        return (
+            br_sm["bb"] * kp["b"]**2 + br_sm["WW"] * kp["V"]**2 + br_sm["gg"] * kp["g"]**2
+            + br_sm["tt"] * kp["tau"]**2 + br_sm["cc"] * kp["c"]**2 + br_sm["ZZ"] * kp["V"]**2
+            + br_sm["yy"] * kp["yy"]**2 + br_sm["Zy"] * kp["Zy"]**2 + br_sm["mm"] * kp["mm"]**2
+            + br_other
+        )
+
+    def pred_cms(kp: dict, kH2: float):
+        gg = 0.99 * kp["g"]**2 + 0.01 * kp["b"]**2
+        tth = kp["t"]**2
+        p = {"gg": gg, "VBF": kp["V"]**2, "WH": kp["V"]**2, "ZH": kp["V"]**2, "VH": kp["V"]**2, "ttH": tth}
+        d = {"yy": kp["yy"]**2, "ZZ": kp["V"]**2, "WW": kp["V"]**2, "tau": kp["tau"]**2, "bb": kp["b"]**2, "mm": kp["mm"]**2, "Zy": kp["Zy"]**2}
+        return np.array([p[pr] * d[dc] / kH2 for pr, dc in cms_spec])
+
+    def pred_atl(kp: dict, kH2: float):
+        gg = 0.99 * kp["g"]**2 + 0.01 * kp["b"]**2
+        tth = kp["t"]**2
+        kV = kp["V"]
+        vals = [
+            gg * kp["yy"]**2, kV**2 * kp["yy"]**2, kV**2 * kp["yy"]**2, kV**2 * kp["yy"]**2, tth * kp["yy"]**2, tth * kp["yy"]**2,
+            gg * kV**2, kV**4, kV**4, tth * kV**2,
+            gg * kV**2, kV**4, kV**4, kV**4, tth * kV**2,
+            gg * kp["tau"]**2, kV**2 * kp["tau"]**2, kV**2 * kp["tau"]**2, tth * kp["tau"]**2,
+            kV**2 * kp["b"]**2, kV**2 * kp["b"]**2, tth * kp["b"]**2, (0.928 * gg + 0.072 * kV**2) * kp["b"]**2,
+            (0.988 * gg + 0.012 * tth) * kp["mm"]**2, kV**2 * kp["mm"]**2,
+        ]
+        return np.array(vals) / kH2
+
+    a_r2_c, a_r12_c, c_r12_c = nll["atlas_2301_run2_channels"], nll["atlas_2301_r12"], nll["cms_2303_r12"]
+
+    def sig_from_curve(c):
+        im = min(range(len(c)), key=lambda i: c[i][1])
+        xs = [p[0] for p in c]
+        ys = [p[1] for p in c]
+        r = next((xs[k] for k in range(im, len(xs)) if ys[k] >= 1.0), xs[-1])
+        l = next((xs[k] for k in range(im, -1, -1) if ys[k] >= 1.0), xs[0])
+        return 0.5 * (r - l)
+
+    def ivw_weights(chs):
+        invs = [1.0 / sig_from_curve(c)**2 for c, _ in chs]
+        tot = sum(invs)
+        return {m: round(sum(iv * w[m] for iv, (_, w) in zip(invs, chs)) / tot, 6) for m in ("V", "g", "t")}
+
+    chs_10_pure = [
+        (a_r2_c["vbf"], {"V": 1.0, "g": 0.0, "t": 0.0}),
+        (a_r2_c["zll"], {"V": 1.0, "g": 0.0, "t": 0.0}),
+        (a_r2_c["jet_met"], {"V": 0.0, "g": 1.0, "t": 0.0}),
+        (a_r2_c["ttbar"], {"V": 0.0, "g": 0.0, "t": 1.0}),
+        (a_r2_c["vbf_gam"], {"V": 1.0, "g": 0.0, "t": 0.0}),
+        (a_r12_c["run1_comb"], {"V": 1.0, "g": 0.0, "t": 0.0}),
+        (c_r12_c["vbf"], {"V": 1.0, "g": 0.0, "t": 0.0}),
+        (c_r12_c["vh"], {"V": 1.0, "g": 0.0, "t": 0.0}),
+        (c_r12_c["tth"], {"V": 0.0, "g": 0.0, "t": 1.0}),
+        (c_r12_c["ggh"], {"V": 0.0, "g": 1.0, "t": 0.0}),
+    ]
+    chs_10_mixed = [
+        (a_r2_c["vbf"], {"V": 0.92, "g": 0.08, "t": 0.0}),
+        (a_r2_c["zll"], {"V": 1.0, "g": 0.0, "t": 0.0}),
+        (a_r2_c["jet_met"], {"V": 0.20, "g": 0.80, "t": 0.0}),
+        (a_r2_c["ttbar"], {"V": 0.0, "g": 0.0, "t": 1.0}),
+        (a_r2_c["vbf_gam"], {"V": 0.95, "g": 0.05, "t": 0.0}),
+        (a_r12_c["run1_comb"], {"V": 0.92, "g": 0.08, "t": 0.0}),
+        (c_r12_c["vbf"], {"V": 0.92, "g": 0.08, "t": 0.0}),
+        (c_r12_c["vh"], {"V": 0.95, "g": 0.05, "t": 0.0}),
+        (c_r12_c["tth"], {"V": 0.0, "g": 0.0, "t": 1.0}),
+        (c_r12_c["ggh"], {"V": 0.20, "g": 0.80, "t": 0.0}),
+    ]
+    wA = ivw_weights(chs_10_pure[:6])
+    wC = ivw_weights(chs_10_pure[6:])
+    chs_2_off = [(a_r12_c["run12_comb"], wA), (c_r12_c["comb"], wC)]
+
+    # EWPO-only validation against Gfitter Eq. (20)
+    ewpo_val = {}
+    for Lt in (3000.0, 1000.0):
+        ks = np.linspace(0.95, 1.06, 11001)
+        cs = np.array([chi2_ewpo(float(k), Lt) for k in ks])
+        im = int(np.argmin(cs))
+        cs -= cs[im]
+        lo = float(ks[:im][np.argmin(np.abs(cs[:im] - 1.0))])
+        hi = float(ks[im:][np.argmin(np.abs(cs[im:] - 1.0))])
+        ewpo_val[f"{int(Lt)}GeV"] = {"kV": round(float(ks[im]), 4), "ep": round(hi - float(ks[im]), 4), "em": round(float(ks[im]) - lo, 4)}
+
+    def run_profile(mode: str, Lt: float | None, chs, kv1: bool = False, b_max: float = 0.20, n_pts: int = 41, free_bu: bool = True) -> dict:
+        b_grid = np.linspace(0.0, b_max, n_pts)
+        init = {"bosonic": [1.0], "resolved": [1.0, 1.0], "general": [1.0] * 8}[mode]
+        bnds_k = {
+            "bosonic": [(0.7, 1.0 if kv1 else 1.3)],
+            "resolved": [(0.7, 1.0 if kv1 else 1.3), (0.5, 1.6)],
+            "general": [(0.7, 1.0 if kv1 else 1.3)] + [(0.3, 2.0)] * 5 + [(0.1, 3.0), (0.1, 3.0)],
+        }[mode]
+        chi2s = []
+        sols = []
+        x0 = list(init)
+        for b in b_grid:
+            b_f = float(b)
+            if free_bu:
+                def obj(x):
+                    kp = make_kp(mode, x[:-1])
+                    bu = float(x[-1])
+                    if b_f + bu >= 0.99:
+                        return 1e9
+                    kH2 = kH_vis2(kp) / (1.0 - b_f - bu)
+                    if mode == "bosonic":
+                        cm = pred_cms(kp, kH2)[cms_bos] - cms_val[cms_bos]
+                        am = pred_atl(kp, kH2)[atl_bos] - atl_val[atl_bos]
+                        c2 = float(cm @ cms_invV_bos @ cm + am @ atl_invV_bos @ am)
+                    else:
+                        cm = pred_cms(kp, kH2) - cms_val
+                        am = pred_atl(kp, kH2)[atl_keep] - atl_val_k
+                        c2 = float(cm @ cms_invV @ cm + am @ atl_invV_k @ am)
+                    c2 += chi2_ewpo(kp["V"], Lt)
+                    if chs is not None:
+                        for cv, w in chs:
+                            if mode == "bosonic" and (w["g"] > 0.5 or w["t"] > 0.5):
+                                continue
+                            mu_eff = (w["V"] * kp["V"]**2 + w["g"] * kp["g"]**2 + w["t"] * kp["t"]**2) * b_f
+                            c2 += _nll_interp_extrap(cv, mu_eff)
+                    return c2
+                r = minimize(obj, x0 + [0.0], method="L-BFGS-B", bounds=bnds_k + [(0.0, 0.6)])
+                chi2s.append(float(r.fun))
+                sols.append([round(float(z), 6) for z in r.x])
+                if r.success:
+                    x0 = list(r.x[:-1])
+            else:
+                def obj(x):
+                    kp = make_kp(mode, x)
+                    kH2 = kH_vis2(kp) / (1.0 - b_f)
+                    if mode == "bosonic":
+                        cm = pred_cms(kp, kH2)[cms_bos] - cms_val[cms_bos]
+                        am = pred_atl(kp, kH2)[atl_bos] - atl_val[atl_bos]
+                        c2 = float(cm @ cms_invV_bos @ cm + am @ atl_invV_bos @ am)
+                    else:
+                        cm = pred_cms(kp, kH2) - cms_val
+                        am = pred_atl(kp, kH2)[atl_keep] - atl_val_k
+                        c2 = float(cm @ cms_invV @ cm + am @ atl_invV_k @ am)
+                    c2 += chi2_ewpo(kp["V"], Lt)
+                    if chs is not None:
+                        for cv, w in chs:
+                            if mode == "bosonic" and (w["g"] > 0.5 or w["t"] > 0.5):
+                                continue
+                            mu_eff = (w["V"] * kp["V"]**2 + w["g"] * kp["g"]**2 + w["t"] * kp["t"]**2) * b_f
+                            c2 += _nll_interp_extrap(cv, mu_eff)
+                    return c2
+                r = minimize(obj, x0, method="L-BFGS-B", bounds=bnds_k)
+                chi2s.append(float(r.fun))
+                sols.append([round(float(z), 6) for z in r.x] + [0.0])
+                if r.success:
+                    x0 = list(r.x)
+
+        c2_arr = np.array(chi2s)
+        im = int(np.argmin(c2_arr))
+        cmin = float(c2_arr[im])
+        dq = c2_arr - cmin
+        fine_b = np.linspace(0.0, 0.55, 1101)
+        sl = (float(dq[-1]) - float(dq[-5])) / (float(b_grid[-1]) - float(b_grid[-5]))
+        fq = np.interp(fine_b, b_grid, dq)
+        mask = fine_b > b_grid[-1]
+        fq[mask] = dq[-1] + max(sl, 10.0) * (fine_b[mask] - b_grid[-1])
+        ws = np.exp(-0.5 * fq)
+        cdf = np.cumsum(ws) / np.sum(ws)
+        b95 = float(fine_b[np.searchsorted(cdf, 0.95)])
+        b90 = float(fine_b[np.searchsorted(cdf, 0.90)])
+        dq_sm = float(np.interp(br_sm_4nu, b_grid, dq))
+        return {
+            "chi2_min": round(cmin, 5),
+            "chi2_at_0": round(float(chi2s[0]), 5),
+            "b_hat": round(float(b_grid[im]), 5),
+            "k_bf": sols[im][:-1],
+            "b_undet_bf": sols[im][-1],
+            "k_at_0": sols[0][:-1],
+            "b_undet_at_0": sols[0][-1],
+            "dq_at_0": round(float(dq[0]), 5),
+            "Z_vs_0": round(math.sqrt(max(0.0, float(dq[0]))), 4),
+            "p0_vs_0": round(1.0 - _nll_norm_cdf(math.sqrt(max(0.0, float(dq[0])))), 5),
+            "Z_vs_SM_4nu": round(math.sqrt(max(0.0, dq_sm)), 4),
+            "bayes95": round(b95, 5),
+            "bayes90": round(b90, 5),
+            "ratio_b95_over_SM_4nu": round(b95 / br_sm_4nu, 2),
+            "profile_curve": [[round(float(b), 5), round(float(q), 5)] for b, q in zip(b_grid, dq)],
+        }
+
+    # Indirect-only validation (same 55 visible HEPData + Gfitter S,T, ZERO direct H->inv)
+    ind_only = {
+        "bosonic_3TeV": run_profile("bosonic", 3000.0, None, b_max=0.35, n_pts=36),
+        "resolved_3TeV": run_profile("resolved", 3000.0, None, b_max=0.18, n_pts=37),
+        "general_3TeV": run_profile("general", 3000.0, None, b_max=0.28, n_pts=29),
+        "kv_le_1_resolved": run_profile("resolved", None, None, kv1=True, b_max=0.14, n_pts=29),
+        "kv_le_1_general": run_profile("general", None, None, kv1=True, b_max=0.18, n_pts=37),
+    }
+
+    # Indirect-only total width validation (free kH^2)
+    ind_gh = {}
+    for mode in ("bosonic", "resolved"):
+        init = [1.0] if mode == "bosonic" else [1.0, 1.0]
+        bnds = [(0.7, 1.3)] * len(init) + [(0.4, 2.0)]
+        def obj_w(x):
+            kp = make_kp(mode, x[:-1])
+            kH2 = float(x[-1])
+            if mode == "bosonic":
+                cm = pred_cms(kp, kH2)[cms_bos] - cms_val[cms_bos]
+                am = pred_atl(kp, kH2)[atl_bos] - atl_val[atl_bos]
+                return float(cm @ cms_invV_bos @ cm + am @ atl_invV_bos @ am + chi2_ewpo(kp["V"], 3000.0))
+            cm = pred_cms(kp, kH2) - cms_val
+            am = pred_atl(kp, kH2)[atl_keep] - atl_val_k
+            return float(cm @ cms_invV @ cm + am @ atl_invV_k @ am + chi2_ewpo(kp["V"], 3000.0))
+        rw = minimize(obj_w, init + [1.0], method="L-BFGS-B", bounds=bnds)
+        ind_gh[mode] = {"k_bf": [round(float(z), 4) for z in rw.x[:-1]], "Gamma_H_MeV": round(float(rw.x[-1]) * float(inp["GH_sm_GeV"]) * 1000.0, 3)}
+
+    # Joint shared-coupling fits: 2 official correlated direct NLLs (primary), 10-ch pure, 10-ch mixed
+    joint_2off = {
+        "bosonic_3TeV": run_profile("bosonic", 3000.0, chs_2_off, b_max=0.18, n_pts=37),
+        "resolved_3TeV": run_profile("resolved", 3000.0, chs_2_off, b_max=0.16, n_pts=33),
+        "resolved_1TeV": run_profile("resolved", 1000.0, chs_2_off, b_max=0.16, n_pts=33),
+        "general_3TeV": run_profile("general", 3000.0, chs_2_off, b_max=0.18, n_pts=37),
+        "kv_le_1_resolved": run_profile("resolved", None, chs_2_off, kv1=True, b_max=0.14, n_pts=29),
+        "kv_le_1_general": run_profile("general", None, chs_2_off, kv1=True, b_max=0.16, n_pts=33),
+    }
+    joint_10ch_pure = {
+        "bosonic_3TeV": run_profile("bosonic", 3000.0, chs_10_pure, b_max=0.18, n_pts=37),
+        "resolved_3TeV": run_profile("resolved", 3000.0, chs_10_pure, b_max=0.16, n_pts=33),
+        "general_3TeV": run_profile("general", 3000.0, chs_10_pure, b_max=0.18, n_pts=37),
+        "kv_le_1_resolved": run_profile("resolved", None, chs_10_pure, kv1=True, b_max=0.14, n_pts=29),
+        "kv_le_1_general": run_profile("general", None, chs_10_pure, kv1=True, b_max=0.16, n_pts=33),
+    }
+    joint_10ch_mixed = {
+        "general_3TeV": run_profile("general", 3000.0, chs_10_mixed, b_max=0.18, n_pts=37),
+        "resolved_3TeV": run_profile("resolved", 3000.0, chs_10_mixed, b_max=0.16, n_pts=33),
+    }
+
+    return {
+        "ewpo_validation": ewpo_val,
+        "indirect_only_gamma_H": ind_gh,
+        "direct_ivw_weights": {"atlas_2301": wA, "cms_2303": wC},
+        "indirect_only": ind_only,
+        "joint_2off_corr": joint_2off,
+        "joint_10ch_pure": joint_10ch_pure,
+        "joint_10ch_mixed": joint_10ch_mixed,
     }
 
 
@@ -882,7 +1224,8 @@ def theorem2_statistics(inp: dict, br_sm_4nu: float) -> dict:
             "current_sigma_comb_rho0": sig0,
             "current_ul95_exp_over_SM_4nu": round(pl["direct_atlas_cms_nll"]["ul95_cls_exp_unrounded"] / br_sm_4nu, 2),
             "current_ul95_obs_over_SM_4nu": pl["direct_atlas_cms_nll"]["ratio_ul95_cls_over_SM_4nu"],
-            "joint_kv1_ul95_over_SM_4nu": pl["joint_direct_plus_gfitter_bu_free"]["kv_le_1_visible"]["ratio_bayes95_over_SM_4nu"],
+            "shared_joint_gen_2off_ul95_over_SM_4nu": pl["shared_coupling_global_fit"]["joint_2off_corr"]["general_3TeV"]["ratio_b95_over_SM_4nu"],
+            "gfitter_alone_kv1_ul95_over_SM_4nu": round(pl["gfitter_alone_summary"]["kv_le_1_visible"]["bayes95"] / br_sm_4nu, 2),
             "sigma_req_95cl_excl_SM": round(sig_req_95, 6),
             "sigma_req_3sig_SM": round(sig_req_3sig, 6),
             "sigma_req_5sig_SM": round(sig_req_5sig, 6),
@@ -1283,6 +1626,26 @@ def theorem4_audit(inp: dict, t1: dict, t2: dict, t3: dict, cpp: dict) -> dict:
         f"All four Gfitter 2026 Fig. 10 curves match published Sec. 3.5 Bayesian 95% CL limits within max |diff| = {max_g_diff:.4f}.",
     )
 
+    # A19: Shared-coupling simultaneous global fit robustness (PURE vs MIXED 10-ch & genuine general gain)
+    sc = t2["profile_likelihood"]["shared_coupling_global_fit"]
+    g_2off = sc["joint_2off_corr"]["general_3TeV"]
+    g_ind = sc["indirect_only"]["general_3TeV"]
+    g_pure = sc["joint_10ch_pure"]["general_3TeV"]
+    g_mix = sc["joint_10ch_mixed"]["general_3TeV"]
+    d_pm = abs(g_pure["bayes95"] - g_mix["bayes95"])
+    d_pm_r = abs(sc["joint_10ch_pure"]["resolved_3TeV"]["bayes95"] - sc["joint_10ch_mixed"]["resolved_3TeV"]["bayes95"])
+    dir_b95 = t2["profile_likelihood"]["direct_atlas_cms_nll"]["ul95_cls_obs"]
+    add(
+        "A19", "HEPData ins3123082 + ins2104706 + Gfitter S,T + direct 2301/2303",
+        "Shared-coupling general_3TeV joint fit beats both indirect-only and direct-only, robust to tag mixing",
+        {"ind_only_b95": g_ind["bayes95"], "direct_only_cls95": dir_b95, "joint_2off_b95": g_2off["bayes95"],
+         "joint_10ch_pure_b95": g_pure["bayes95"], "joint_10ch_mixed_b95": g_mix["bayes95"],
+         "max_pure_vs_mixed_diff": round(max(d_pm, d_pm_r), 5)},
+        "consistency_check",
+        not (g_2off["bayes95"] < g_ind["bayes95"] and g_2off["bayes95"] < dir_b95 and max(d_pm, d_pm_r) <= 0.002),
+        f"True shared-coupling general_3TeV (2-off. corr.) gives {g_2off['bayes95']:.4f}, beating both ind-only ({g_ind['bayes95']:.4f}) and direct ({dir_b95:.4f}); PURE vs MIXED tag diff <= {max(d_pm, d_pm_r):.4f}.",
+    )
+
     n_flagged = sum(1 for c in checks if c["discrepancy_flagged"])
     n_notes = sum(1 for c in checks if c["category"] in (
         "non_gaussian_band", "convention_difference", "cross_channel_check", "ew_radiative_correction"
@@ -1343,6 +1706,8 @@ def main() -> None:
     t1["int_frac_cm_hybrid"] = cpp["mc_4body"]["complex_mass_xoshiro"]["gamma_int_GeV"] / cpp["gl_2d_noint"]["complex_mass_GeV"]
     t2 = theorem2_statistics(INPUTS, br_4nu_total)
     pl = t2["profile_likelihood"]
+    sc = pl["shared_coupling_global_fit"]
+    gfa = pl["gfitter_alone_summary"]
     br_limits = {
         "atlas_2301_obs95": INPUTS["atlas_2301_r12_comb"]["obs"],
         "atlas_2301_obs90": INPUTS["atlas_2301_r12_comb"]["obs90"],
@@ -1350,10 +1715,12 @@ def main() -> None:
         "comb_direct_nll_obs95": pl["direct_atlas_cms_nll"]["ul95_cls_obs"],
         "comb_direct_nll_obs90": pl["direct_atlas_cms_nll"]["ul90_cls_obs"],
         "comb_direct_nll_exp95": pl["direct_atlas_cms_nll"]["ul95_cls_exp_unrounded"],
-        "comb_joint_resolved_b95": pl["joint_direct_plus_gfitter_bu_free"]["resolved_3TeV"]["bayes95"],
-        "comb_joint_resolved_b90": pl["joint_direct_plus_gfitter_bu_free"]["resolved_3TeV"]["bayes90"],
-        "comb_joint_kv1_b95": pl["joint_direct_plus_gfitter_bu_free"]["kv_le_1_visible"]["bayes95"],
-        "comb_joint_kv1_b90": pl["joint_direct_plus_gfitter_bu_free"]["kv_le_1_visible"]["bayes90"],
+        "gfitter_alone_resolved_b90": gfa["resolved_3TeV"]["bayes90"],
+        "gfitter_alone_kv1_b90": gfa["kv_le_1_visible"]["bayes90"],
+        "ind_only_general_b90": sc["indirect_only"]["general_3TeV"]["bayes90"],
+        "shared_joint_general_2off_b90": sc["joint_2off_corr"]["general_3TeV"]["bayes90"],
+        "shared_joint_general_10ch_b90": sc["joint_10ch_pure"]["general_3TeV"]["bayes90"],
+        "shared_joint_kv1_res_2off_b90": sc["joint_2off_corr"]["kv_le_1_resolved"]["bayes90"],
         "sm_4nu_floor": br_4nu_total,
     }
     t3 = theorem3_higgs_portal(INPUTS, br_limits)

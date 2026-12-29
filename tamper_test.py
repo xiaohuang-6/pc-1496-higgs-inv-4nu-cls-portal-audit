@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Adversarial 38-test tamper suite for PC-1496."""
+"""Adversarial 41-test tamper suite for PC-1496."""
 from __future__ import annotations
 
 import copy
@@ -101,7 +101,10 @@ def main() -> None:
         ("t4_a15_unflagged", mut_cert(["theorem4", "checks", 14, "discrepancy_flagged"], False), "T4_FLAG_MISMATCH_A15"),
         ("t4_a1_mu_tamper", mut_cert(["theorem4", "checks", 0, "computed", "ivw_mu"], 0.12), "T4_A1_MU"),
         ("t4_a11_rho_tamper", mut_cert(["theorem4", "checks", 10, "computed", "rho_Z_shift_pct"], 1.5), "T4_A11_RHO"),
-        ("t2_joint_kv1_tamper", mut_cert(["theorem2", "profile_likelihood", "joint_direct_plus_gfitter_bu_free", "kv_le_1_visible", "bayes95"], 0.04), "T2_JOINT_B95_kv_le_1_visible"),
+        ("t2_sc_chi2_tamper", mut_cert(["theorem2", "profile_likelihood", "shared_coupling_global_fit", "joint_2off_corr", "general_3TeV", "chi2_min"], 50.0), "T2_SC_CHI2_MIN_j_gen"),
+        ("t2_sc_b95_tamper", mut_cert(["theorem2", "profile_likelihood", "shared_coupling_global_fit", "joint_2off_corr", "general_3TeV", "bayes95"], 0.05), "T2_SC_B95_j_gen"),
+        ("t2_sc_kv1_overclaim", mut_cert(["theorem2", "profile_likelihood", "gfitter_alone_summary", "kv_le_1_visible", "bayes95"], 0.09), "T2_GFA_B95_kv_le_1_visible"),
+        ("t4_a19_false_flag", mut_cert(["theorem4", "checks", 18, "discrepancy_flagged"], True), "T4_FLAG_MISMATCH_A19"),
         ("nll_schema_bad", mut_nll(["schema"], "pc-fake-nll/9"), "NLL_SCHEMA_MISMATCH"),
         ("manifest_byte_flip", mut_manifest(lambda d: (d / "README.md").write_text("tampered\n", encoding="utf-8") if (d / "README.md").exists() else (d / "verify.sh").write_text("tampered\n", encoding="utf-8")), "MANIFEST_"),
         ("manifest_extra_file", mut_manifest(lambda d: (d / "rogue.txt").write_text("x", encoding="utf-8")), "MANIFEST_FILE_SET_MISMATCH"),
