@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Adversarial 26-test tamper suite for PC-1496."""
+"""Adversarial 38-test tamper suite for PC-1496."""
 from __future__ import annotations
 
 import copy
@@ -28,9 +28,10 @@ def expect_fail(name: str, fn, substr: str) -> None:
 def main() -> None:
     certs0 = json.loads((REPO / "data" / "certificates.json").read_text(encoding="utf-8"))
     cpp0 = json.loads((REPO / "data" / "cpp_results.json").read_text(encoding="utf-8"))
+    nll0 = json.loads((REPO / "data" / "profile_likelihoods.json").read_text(encoding="utf-8"))
 
     # Baseline sanity pass
-    V.run_verification(copy.deepcopy(certs0), copy.deepcopy(cpp0), check_manifest_flag=False, run_cpp_live=False)
+    V.run_verification(copy.deepcopy(certs0), copy.deepcopy(cpp0), check_manifest_flag=False, run_cpp_live=False, nll=copy.deepcopy(nll0))
 
     def mut_cert(path, val):
         c = copy.deepcopy(certs0)
@@ -38,7 +39,7 @@ def main() -> None:
         for k in path[:-1]:
             d = d[k]
         d[path[-1]] = val
-        return lambda: V.run_verification(c, copy.deepcopy(cpp0))
+        return lambda: V.run_verification(c, copy.deepcopy(cpp0), nll=copy.deepcopy(nll0))
 
     def mut_cpp(path, val):
         c = copy.deepcopy(cpp0)
@@ -46,7 +47,15 @@ def main() -> None:
         for k in path[:-1]:
             d = d[k]
         d[path[-1]] = val
-        return lambda: V.run_verification(copy.deepcopy(certs0), c)
+        return lambda: V.run_verification(copy.deepcopy(certs0), c, nll=copy.deepcopy(nll0))
+
+    def mut_nll(path, val):
+        n = copy.deepcopy(nll0)
+        d = n
+        for k in path[:-1]:
+            d = d[k]
+        d[path[-1]] = val
+        return lambda: V.run_verification(copy.deepcopy(certs0), copy.deepcopy(cpp0), nll=n)
 
     def mut_manifest(fn):
         def run():
@@ -83,6 +92,17 @@ def main() -> None:
         ("t3_maj_dir_ratio", mut_cert(["theorem3", "majorana_over_dirac_sigma_ratio"], 1), "T3_MAJ_DIR_RATIO"),
         ("t4_audit_count", mut_cert(["theorem4", "checked_by_calculation"], 99), "T4_AUDIT_COUNT_MISMATCH"),
         ("t4_flag_count", mut_cert(["theorem4", "discrepancies_flagged"], 99), "T4_FLAG_COUNT_MISMATCH"),
+        ("t4_a7_false_flag", mut_cert(["theorem4", "checks", 6, "discrepancy_flagged"], True), "T4_FLAG_MISMATCH_A7"),
+        ("t4_a8_false_flag", mut_cert(["theorem4", "checks", 7, "discrepancy_flagged"], True), "T4_FLAG_MISMATCH_A8"),
+        ("t4_a9_false_flag", mut_cert(["theorem4", "checks", 8, "discrepancy_flagged"], True), "T4_FLAG_MISMATCH_A9"),
+        ("t4_a9_stale_note", mut_cert(["theorem4", "checks", 8, "note"], "stale weight 0.503 predicts +10.0%"), "T4_A9_NOTE_STALE"),
+        ("t4_a11_false_flag", mut_cert(["theorem4", "checks", 10, "discrepancy_flagged"], True), "T4_FLAG_MISMATCH_A11"),
+        ("t4_a14_unflagged", mut_cert(["theorem4", "checks", 13, "discrepancy_flagged"], False), "T4_FLAG_MISMATCH_A14"),
+        ("t4_a15_unflagged", mut_cert(["theorem4", "checks", 14, "discrepancy_flagged"], False), "T4_FLAG_MISMATCH_A15"),
+        ("t4_a1_mu_tamper", mut_cert(["theorem4", "checks", 0, "computed", "ivw_mu"], 0.12), "T4_A1_MU"),
+        ("t4_a11_rho_tamper", mut_cert(["theorem4", "checks", 10, "computed", "rho_Z_shift_pct"], 1.5), "T4_A11_RHO"),
+        ("t2_joint_kv1_tamper", mut_cert(["theorem2", "profile_likelihood", "joint_direct_plus_gfitter_bu_free", "kv_le_1_visible", "bayes95"], 0.04), "T2_JOINT_B95_kv_le_1_visible"),
+        ("nll_schema_bad", mut_nll(["schema"], "pc-fake-nll/9"), "NLL_SCHEMA_MISMATCH"),
         ("manifest_byte_flip", mut_manifest(lambda d: (d / "README.md").write_text("tampered\n", encoding="utf-8") if (d / "README.md").exists() else (d / "verify.sh").write_text("tampered\n", encoding="utf-8")), "MANIFEST_"),
         ("manifest_extra_file", mut_manifest(lambda d: (d / "rogue.txt").write_text("x", encoding="utf-8")), "MANIFEST_FILE_SET_MISMATCH"),
     ]
